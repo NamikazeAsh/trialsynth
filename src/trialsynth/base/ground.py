@@ -74,6 +74,45 @@ class GildaAnnotator(Annotator):
         )
 
 
+DEFAULT_ANNOTATE_MIN_LEN = 4
+DEFAULT_ANNOTATE_MIN_SCORE = 0.7
+
+
+class FilteredGildaAnnotator(GildaAnnotator):
+    """A GildaAnnotator that drops short, stoplisted, or low-confidence hits.
+
+    Generalizes the length/stoplist/score filtering CoGEx's drug grounder
+    (``_filter_annotations`` in ``clinicaltrials/grounders.py``) applies to its
+    NER fallback, so any ``Grounder`` subclass can reuse the same filtering.
+    """
+
+    def __init__(
+        self,
+        *,
+        namespaces: Optional[list[str]] = None,
+        mesh_prefix: Optional[Literal["mesh", "MESH"]] = "MESH",
+        stoplist: Optional[set] = None,
+        min_len: int = DEFAULT_ANNOTATE_MIN_LEN,
+        min_score: float = DEFAULT_ANNOTATE_MIN_SCORE,
+    ):
+        super().__init__(namespaces=namespaces, mesh_prefix=mesh_prefix)
+        self.stoplist = stoplist or set()
+        self.min_len = min_len
+        self.min_score = min_score
+
+    def annotate(self, text: str, *, context: str = None):
+        annotations = super().annotate(text, context=context)
+        filtered = []
+        for annotation in annotations:
+            matched_text = annotation.text.strip()
+            if len(matched_text) < self.min_len:
+                continue
+            if matched_text.upper() in self.stoplist:
+                continue
+            if annotation.matches[0].score < self.min_score:
+                continue
+            filtered.append(annotation)
+        return filtered
 
 
 class Grounder:

@@ -15,7 +15,10 @@ from gilda import make_grounder
 from gilda.process import normalize as _gilda_normalize
 from gilda.term import Term
 
+from indra.databases import mesh_client
+
 from trialsynth.base.extract.paths import RESOURCES_DIR
+from trialsynth.base.ground import FilteredGildaAnnotator
 
 AE_NAMESPACES = ["HP", "DOID", "MESH", "EFO", "OAE"]
 AE_SHORT_TOKEN_MIN_LEN_DEFAULT = 4
@@ -102,6 +105,57 @@ ANNOTATE_STOPLIST = {
     'HET', 'SET', 'CAT', 'ACT', 'ALL', 'CML', 'AML', 'NHL', 'DNA', 'RNA',
     'ATP', 'GTP', 'II', 'III', 'BL', 'large', 'real'
 }
+
+_criteria_annotator = FilteredGildaAnnotator(
+    namespaces=list(CRITERIA_NAMESPACES),
+    stoplist=ANNOTATE_STOPLIST,
+)
+
+MESH_DISEASE_TREE_PREFIXES = ("C", "F")
+
+
+def _is_disease_mesh(db: str, mesh_id: str) -> bool:
+    """Whether a MESH ID falls under the C (disease) or F (psychiatric) trees."""
+    return any(mesh_client.has_tree_prefix(mesh_id, prefix) for prefix in MESH_DISEASE_TREE_PREFIXES)
+
+
+def ground_criterion(text: str) -> List[Dict[str, Any]]:
+    """Ground one inclusion/exclusion clause, returning every distinct match found.
+
+    Tries the whole clause first (so a bare term like "Pregnancy" still
+    grounds even though it falls outside MESH's disease trees), then falls
+    back to NER over the clause so a multi-concept clause like "Past history
+    of stroke" still grounds "stroke". NER hits are restricted to MESH's C/F
+    disease trees, since substring extraction over free text otherwise picks
+    up generic non-disease terms (e.g. "History", "Diagnosis").
+    """
+    if not text:
+        return []
+
+    groundings = []
+    seen = set()
+
+    whole_clause_match = get_gilda_grounding(text, sources=list(CRITERIA_NAMESPACES))
+    if whole_clause_match:
+        key = (whole_clause_match["db"], whole_clause_match["id"])
+        groundings.append({
+            "db": whole_clause_match["db"],
+            "id": whole_clause_match["id"],
+            "entry_name": whole_clause_match["entry_name"],
+        })
+        seen.add(key)
+        return groundings
+
+    for annotation in _criteria_annotator.annotate(text):
+        top = annotation.matches[0].term
+        if top.db == "MESH" and not _is_disease_mesh(top.db, top.id):
+            continue
+        key = (top.db, top.id)
+        if key in seen:
+            continue
+        seen.add(key)
+        groundings.append({"db": top.db, "id": top.id, "entry_name": top.entry_name})
+    return groundings
 
 
 def _annotate_fallback(evidence_text: str) -> List[Dict[str, Any]]:
@@ -257,10 +311,8 @@ def ground_extraction(data: dict, *, ae_min_len: int) -> dict:
         else:
             text = item.get("text", "")
             ev = item.get("evidence_text", "")
-        match = get_gilda_grounding(text, sources=["HP", "DOID", "MESH", "EFO"])
-        if match and match.get("db") not in CRITERIA_NAMESPACES:
-            match = None
-        grounded_inclusion.append({"text": text, "evidence_text": ev, "grounding": match})
+        groundings = ground_criterion(text)
+        grounded_inclusion.append({"text": text, "evidence_text": ev, "groundings": groundings})
     data['grounded_inclusion_criteria'] = grounded_inclusion
 
     grounded_exclusion = []
@@ -271,10 +323,8 @@ def ground_extraction(data: dict, *, ae_min_len: int) -> dict:
         else:
             text = item.get("text", "")
             ev = item.get("evidence_text", "")
-        match = get_gilda_grounding(text, sources=["HP", "DOID", "MESH", "EFO"])
-        if match and match.get("db") not in CRITERIA_NAMESPACES:
-            match = None
-        grounded_exclusion.append({"text": text, "evidence_text": ev, "grounding": match})
+        groundings = ground_criterion(text)
+        grounded_exclusion.append({"text": text, "evidence_text": ev, "groundings": groundings})
     data['grounded_exclusion_criteria'] = grounded_exclusion
 
     for arm in data.get("arms", []):

@@ -13,6 +13,7 @@ from trialsynth.base.extract.ground_results import (
     _oae_terms,
     get_gilda_grounding,
     ground_adverse_event,
+    ground_criterion,
     ground_extraction,
     ground_marker,
 )
@@ -237,12 +238,47 @@ def test_ground_extraction():
     inclusion = data["grounded_inclusion_criteria"]
     assert len(inclusion) == 1
     assert inclusion[0]["text"] == "diabetes"
-    assert inclusion[0]["grounding"] is not None
-    assert inclusion[0]["grounding"]["db"] in CRITERIA_NAMESPACES
+    assert len(inclusion[0]["groundings"]) == 1
+    assert inclusion[0]["groundings"][0]["db"] in CRITERIA_NAMESPACES
 
     ae = data["arms"][0]["adverse_events"][0]
     assert ae["grounding"] is not None
     assert ae["grounding"]["db"] == "MESH"
     assert ae["grounding"]["source"] == "ground"
+
+
+def test_ground_criterion_bare_term_grounds():
+    """A bare term like "Pregnancy" grounds via the whole-clause pass, even
+    though it falls outside MESH's disease (C) and psychiatric (F) trees."""
+    groundings = ground_criterion("Pregnancy")
+    assert len(groundings) == 1
+    assert groundings[0]["db"] == "MESH"
+    assert groundings[0]["entry_name"] == "Pregnancy"
+
+
+def test_ground_criterion_compound_clause_grounds_via_ner_fallback():
+    """A clause that doesn't match as a whole, like "Past history of stroke",
+    still grounds "stroke" via the NER fallback."""
+    groundings = ground_criterion("Past history of stroke")
+    assert len(groundings) == 1
+    assert groundings[0]["db"] == "MESH"
+    assert groundings[0]["entry_name"] == "Stroke"
+
+
+def test_ground_criterion_ner_fallback_filters_non_disease_mesh_hits():
+    """Generic non-disease MESH terms picked up by substring NER (e.g.
+    "Diagnosis") are filtered out, leaving only the real disease hit."""
+    groundings = ground_criterion("Confirmed diagnosis of breast cancer")
+    assert len(groundings) == 1
+    assert groundings[0]["entry_name"] == "Breast Neoplasms"
+
+
+def test_ground_criterion_no_match_returns_empty_list():
+    """A clause with nothing groundable returns an empty list, not None."""
+    assert ground_criterion("Age 18 or older") == []
+
+
+def test_ground_criterion_empty_text_returns_empty_list():
+    assert ground_criterion("") == []
 
 

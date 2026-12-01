@@ -190,7 +190,7 @@ def render_criteria_item(item):
     elif isinstance(item, dict):
         text = item.get("text", "")
         evidence_hover = build_evidence_hover(item)
-        grounding = format_grounding(item.get("grounding"))
+        grounding = " ".join(format_grounding(g) for g in item.get("groundings", []))
     else:
         text = str(item)
         evidence_hover = ""
