@@ -104,6 +104,7 @@ class Config:
         )
         self.trial_publication_edges_sample_path = \
             self.edges_sample_path.with_name("trial_publication_edges_sample.tsv")
+        self.trial_locations_path = self.edges_path.with_name("trial_locations.tsv.gz")
 
         self.bio_entities_path = self.get_data_path(
             self.get_config("BIOENTITY_NODES_FILE")

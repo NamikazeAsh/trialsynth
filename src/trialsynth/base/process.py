@@ -450,6 +450,19 @@ class Processor:
             num_samples=self.config.num_sample_entries,
         )
 
+    def save_trial_locations(self, path: Path):
+        """Saves trial sites (facility, place, registry geocode) to a compressed tsv file."""
+        rows = [
+            (curie, loc.facility, loc.city, loc.state, loc.country, loc.latitude, loc.longitude)
+            for curie, trial in sorted(self.curie_to_trial.items())
+            for loc in trial.locations
+        ]
+        store.save_data_as_flatfile(
+            rows,
+            path=path,
+            headers=["trial_id", "facility", "city", "state", "country", "latitude", "longitude"],
+        )
+
     def save_data(self):
         """Saves processed data to compressed tsv files."""
 
@@ -499,6 +512,9 @@ class Processor:
         self.save_trial_publication_edges(
             self.config.trial_publication_edges_path,
         )
+
+        logger.info(f"Storing trial sites to {self.config.trial_locations_path}")
+        self.save_trial_locations(self.config.trial_locations_path)
 
     def validate_data(self):
         """Validates the processed data using the Validator object."""

@@ -1,0 +1,2177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>trialkg explorer</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<style>
+  body { background: #f6f7f9; }
+  #top { position: sticky; top: 0; z-index: 1030; }
+  html { scroll-padding-top: 72px; }
+  p > .ev-demo:first-child { margin-left: 0; }
+  details.paper[open] > summary .snippet { display: none; }  /* the body opens with the same summary */
+  .src-tag { font-size: .72rem; white-space: nowrap; color: #495057; border: 1px solid #dee2e6; border-radius: .25rem;
+             padding: 0 .3rem; text-decoration: none; background: #f8f9fa; }
+  details.res-block > summary { padding: .25rem 0; }
+  details.res-block[open] > summary { border-bottom: 1px solid #eee; margin-bottom: .25rem; }
+  .tab-n { font-size: .7rem; color: #6c757d; margin-left: .15rem; }
+  .nav-link.no-hits { opacity: .55; }
+  .find-row { display: flex; gap: .5rem; align-items: center; max-width: 560px; }
+  .find-row input { flex: 1; }
+  #combined.finding .miss { display: none !important; }
+  #combined.finding .find-hit, #combined.finding .find-hit > * { background-color: var(--bs-warning-bg-subtle) !important; }
+  #combined.finding tr.find-hit > :first-child, #combined.finding :not(tr).find-hit { box-shadow: inset 3px 0 0 var(--bs-warning); }
+  #combined.finding .show-all, #combined.finding :is(.chart-box, .chart-caption, .note):not(details.paper *),
+  #combined.finding details.paper.filtered :is(.chart-box, .chart-caption, .note) { display: none; }
+  #combined.finding details.paper:not(.miss) .capped > .extra, #combined.finding details.paper:not(.miss) .capped > .table-responsive > table > tbody > .extra,
+  #combined.finding .capped:not(.expanded) > .extra:not(.miss):not(details.paper *),
+  #combined.finding .capped:not(.expanded) > .table-responsive > table > tbody > .extra:not(.miss):not(details.paper *) { display: revert; }
+  .capped > .show-all { vertical-align: baseline; margin: 0 .5rem .5rem 0; }
+  #search-wrap { position: relative; flex: 1 1 320px; max-width: 760px; }
+  #suggest { position: absolute; left: 0; right: 0; top: 100%; z-index: 1050; max-height: 60vh; overflow-y: auto; }
+  @media (min-width: 992px) {
+    #sidebar { position: sticky; top: 72px; max-height: calc(100vh - 84px); overflow-y: auto; }
+  }
+  .facet-row { display: flex; width: 100%; justify-content: space-between; gap: .5rem; padding: 2px 6px;
+               border: 0; border-radius: 4px; background: none; font-size: .875rem; text-align: left; }
+  button.facet-row:hover { background: #e9eef5; }
+  .facet-row.active { background: #0d6efd; color: #fff; }
+  button.facet-row.active:hover { background: #0b5ed7; }
+  .facet-row.unknown { color: #6c757d; }
+  .facet-group.collapsed .facet-row.extra { display: none; }
+  .trial-card { transition: box-shadow .1s; }
+  .trial-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  .trial-card .ent { position: relative; z-index: 2; }
+  .ent { cursor: pointer; white-space: normal; text-align: left; text-decoration: none; }
+  .badge.ent { border: 0; }
+  #suggest .list-group-item:hover, #suggest .list-group-item:focus-within { background: var(--bs-tertiary-bg); }
+  .site-list { max-height: 240px; overflow-y: auto; }
+  .ent:hover, .ent:focus-visible { text-decoration: underline; }
+  .badge.soft-phase { background: #e7f0ff; color: #0a3d91; }
+  .badge.soft-status { background: #eef0f2; color: #343a40; }
+  .badge.soft-cond { background: #fff3cd; color: #664d03; }
+  .badge.soft-drug { background: #d9f2f7; color: #055160; }
+  .badge.soft-gene { background: #f8d7da; color: #842029; }
+  .meta-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 0; color: #495057; }
+  .meta-line > span:not(:last-child)::after { content: "·"; margin: 0 .5rem; color: #adb5bd; }
+  .section-title { text-transform: uppercase; letter-spacing: .04em; font-size: .8rem; color: #495057;
+                   border-bottom: 1px solid #dee2e6; padding-bottom: .35rem; }
+  .ev, .ev-demo { display: inline-flex; align-items: center; justify-content: center; width: 1.1rem; height: 1.1rem;
+        margin-left: .3rem; border-radius: 50%; border: 1px solid #adb5bd; color: #6c757d; background: #fff;
+        font-size: .7rem; line-height: 1; vertical-align: .1em; padding: 0; cursor: help; position: relative; }
+  .ev::after { content: ""; position: absolute; inset: -4px; }  /* a 24px target */
+  .ev:hover, .ev:focus-visible, .ev[aria-describedby] { border-color: #0d6efd; color: #0d6efd; }
+  #ev-tip { position: absolute; z-index: 1080; max-width: min(440px, calc(100vw - 16px)); padding: .5rem .65rem;
+            background: #212529; color: #fff; border-radius: .375rem; font-size: .8rem; line-height: 1.35;
+            box-shadow: 0 4px 12px rgba(0,0,0,.2); overflow-y: auto; overscroll-behavior: contain; }
+  details.paper > summary { cursor: pointer; }
+  details.paper[open] > summary { border-bottom: 1px solid #dee2e6; margin-bottom: .5rem; }
+  .capped:not(.expanded) > .extra, .capped:not(.expanded) > .table-responsive > table > tbody > .extra { display: none; }
+  .small-table td, .small-table th { font-size: .85rem; vertical-align: top; }
+  .crit-list { max-height: 420px; overflow-y: auto; }
+  .chart-box { position: relative; height: 200px; }
+  .chart-box.tall { height: 280px; }
+  #overview > summary { cursor: pointer; }
+  #overview.loading .stats-part { opacity: .5; transition: opacity .2s; }
+  .stat-tile { min-width: 9rem; line-height: 1.2; }
+</style>
+</head>
+<body>
+<nav id="top" class="navbar bg-white border-bottom px-3 gap-2 flex-wrap">
+  <a class="navbar-brand fw-semibold" href="#/"><i class="bi bi-diagram-3" aria-hidden="true"></i> trialkg</a>
+  <div id="search-wrap">
+    <label for="q" class="visually-hidden">Search trials</label>
+    <div class="input-group">
+      <input id="q" class="form-control" autocomplete="off"
+             placeholder="Describe trials, or type a condition, drug, gene or NCT id">
+      <button id="go" class="btn btn-primary" type="button" aria-label="Search"><i class="bi bi-search"></i></button>
+    </div>
+    <div id="suggest" class="list-group shadow d-none" tabindex="-1"></div>
+  </div>
+  <div class="d-flex gap-3 small">
+    <a href="/trial-results/">Trial results</a>
+    <a href="/openapi">REST API</a>
+  </div>
+</nav>
+
+<div class="container-fluid py-3">
+  <div class="row g-3">
+    <aside id="filters" class="col-lg-3 col-xl-2">
+      <div id="sidebar" class="offcanvas-lg offcanvas-start bg-white border rounded" tabindex="-1"
+           aria-labelledby="filters-title">
+        <div class="offcanvas-header d-lg-none">
+          <h5 class="offcanvas-title" id="filters-title">Filters</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sidebar"
+                  aria-label="Close filters"></button>
+        </div>
+        <div class="offcanvas-body d-block p-3">
+          <div class="fw-semibold small mb-1" id="l-phase">Phase</div>
+          <div id="f-phase" class="facet-group mb-3" role="group" aria-labelledby="l-phase"></div>
+          <div class="fw-semibold small mb-1" id="l-status">Status</div>
+          <div id="f-status" class="facet-group mb-3" role="group" aria-labelledby="l-status"></div>
+          <div class="fw-semibold small mb-1" id="l-study_type">Study type</div>
+          <div id="f-study_type" class="facet-group mb-3" role="group" aria-labelledby="l-study_type"></div>
+
+          <fieldset class="mb-3">
+            <legend class="fw-semibold small mb-1">Start year</legend>
+            <div class="input-group input-group-sm">
+              <input id="f-start_year_min" type="number" class="form-control" placeholder="from" aria-label="Start year from">
+              <input id="f-start_year_max" type="number" class="form-control" placeholder="to" aria-label="Start year to">
+            </div>
+          </fieldset>
+          <label for="f-randomized" class="form-label small fw-semibold mb-1">Randomized</label>
+          <select id="f-randomized" class="form-select form-select-sm mb-3">
+            <option value="">Any</option><option value="true">Yes</option><option value="false">No</option>
+          </select>
+          <label for="f-country" class="form-label small fw-semibold mb-1">Country with a site</label>
+          <div class="mb-3">
+            <input id="f-country" class="form-control form-control-sm" list="countries" placeholder="e.g. France">
+            <div id="country-error" class="invalid-feedback">Not a country with a site.</div>
+          </div>
+          <datalist id="countries"></datalist>
+          <div class="form-check form-switch small">
+            <input class="form-check-input" type="checkbox" id="f-has_paper_result">
+            <label class="form-check-label" for="f-has_paper_result">Has a results paper with extracted results</label>
+          </div>
+          <div class="form-check form-switch small mb-2">
+            <input class="form-check-input" type="checkbox" id="f-significant">
+            <label class="form-check-label" for="f-significant">Has a comparison at p &lt; 0.05</label>
+          </div>
+          <p class="text-muted small mb-0 mt-3">Conditions, drugs and genes: pick them in the search box,
+            or click one on a trial.</p>
+          <button type="button" class="btn btn-primary w-100 mt-3 d-lg-none" data-bs-dismiss="offcanvas"
+                  data-bs-target="#sidebar">Show <span id="nresults">results</span></button>
+        </div>
+      </div>
+    </aside>
+
+    <main id="main" class="col-lg-9 col-xl-10">
+      <section id="list-view">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+          <h1 id="total" class="h5 mb-0 me-auto" aria-live="polite" tabindex="-1"></h1>
+          <button class="btn btn-sm btn-outline-secondary d-lg-none" type="button" data-bs-toggle="offcanvas"
+                  data-bs-target="#sidebar" aria-controls="sidebar"><i class="bi bi-funnel"></i> Filters <span id="nfilters"></span></button>
+          <label class="small text-muted" for="sort">Sort</label>
+          <select id="sort" class="form-select form-select-sm w-auto">
+            <option value="relevance">Relevance</option><option value="newest">Newest start</option>
+            <option value="oldest">Oldest start</option><option value="phase">Highest phase</option>
+          </select>
+        </div>
+        <div id="chips" class="d-flex flex-wrap gap-1 mb-2"></div>
+        <details id="overview" class="bg-white border rounded mb-2" open>
+          <summary class="px-3 py-2 small fw-semibold">Overview
+            <span class="text-muted fw-normal">· charts of all matching trials; click a bar or slice to filter</span></summary>
+          <div class="px-3 pb-3">
+            <div id="tiles" class="d-flex flex-wrap gap-2 mb-3 stats-part"></div>
+            <div id="stats-error"></div>
+            <div class="row g-3">
+              <div class="col-md-4"><h2 class="h6 small fw-semibold mb-1">Phase</h2>
+                <div class="chart-box"><canvas id="c-phase"></canvas></div></div>
+              <div class="col-md-4"><h2 class="h6 small fw-semibold mb-1">Status</h2>
+                <div class="chart-box"><canvas id="c-status"></canvas></div></div>
+              <div class="col-md-4"><h2 class="h6 small fw-semibold mb-1">Study type</h2>
+                <div class="chart-box"><canvas id="c-study_type"></canvas></div></div>
+              <div class="col-12 stats-part"><h2 class="h6 small fw-semibold mb-1">Trials by start year</h2>
+                <div class="chart-box"><canvas id="c-years"></canvas></div>
+                <div id="years-note" class="small text-muted"></div></div>
+              <div class="col-lg-4 stats-part"><h2 class="h6 small fw-semibold mb-1">Countries with the most trials</h2>
+                <div class="chart-box tall"><canvas id="c-countries"></canvas></div></div>
+              <div class="col-lg-4 stats-part"><h2 class="h6 small fw-semibold mb-1">Most studied conditions</h2>
+                <div class="chart-box tall"><canvas id="c-conditions"></canvas></div></div>
+              <div class="col-lg-4 stats-part"><h2 class="h6 small fw-semibold mb-1">Most tested drugs</h2>
+                <div class="chart-box tall"><canvas id="c-drugs"></canvas></div></div>
+            </div>
+          </div>
+        </details>
+        <div id="results"></div>
+        <nav id="pager" class="d-flex justify-content-center my-3" aria-label="Result pages"></nav>
+      </section>
+
+      <section id="detail-view" class="d-none">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-2">
+            <li class="breadcrumb-item"><a id="back" href="#/">Trials</a></li>
+            <li class="breadcrumb-item active" id="crumb" aria-current="page"></li>
+          </ol>
+        </nav>
+        <div id="detail"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+"use strict";
+// Every read goes through /api.
+// Navigation state lives in the URL hash: #/?filters for the list, #/trial/<id> for a trial.
+
+const PAGE = 20, TEXT_CANDIDATES = 500, SHOWN_STATUSES = 6, SHOWN_SITES = 300;
+const FILTERS = ["text", "phase", "status", "study_type", "randomized", "start_year_min",
+  "start_year_max", "condition", "drug", "gene", "country", "has_paper_result", "significant",
+  "sort", "skip"];
+const INTS = ["phase", "start_year_min", "start_year_max", "skip"];
+const BOOLS = ["randomized", "has_paper_result", "significant"];
+const SORTS = ["relevance", "newest", "oldest", "phase"];
+const LABELS = {condition: "Condition", drug: "Drug", gene: "Gene", country: "Country",
+  text: "Text", phase: "Phase", status: "Status", study_type: "Type", randomized: "Randomized",
+  start_year_min: "From", start_year_max: "To", has_paper_result: "Paper results",
+  significant: "p < 0.05"};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g,
+  c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]);
+const human = s => s ? String(s).charAt(0).toUpperCase() + String(s).slice(1).replace(/_/g, " ") : "";
+const phaseName = p => p == null ? "Unknown phase" : p < 0 ? "No phase" : `Phase ${p}`;
+const nct = id => id.replace("clinicaltrials:", "");
+const pmid = id => id.split(":").pop();
+const spinner = () => `<div class="text-center p-5"><div class="spinner-border text-secondary" role="status">
+  <span class="visually-hidden">Loading</span></div></div>`;
+const alertBox = msg => `<div class="alert alert-danger">Could not load: ${esc(msg)}
+  <button type="button" class="btn btn-sm btn-outline-danger ms-2 retry">Retry</button></div>`;
+// A value as the source wrote it. Numbers (49.8 ± 7.1, 0.5 to 0.9) get the unit the text leaves
+// out: after them for a measure (years), before them for a statistic (Hazard ratio 0.66).
+// Prose already says what it means, and some units only name the kind of value.
+const BARE_UNITS = /^(qualitative|descriptive|categorical|comparative|comparison|relative|proportion|incidence|frequency|statistical (test|significance)|p|p[- ]?values?|n|count|number|ratio|score|text|units?|n\/?a|none|not applicable)$/i;
+// Units that only say how the numbers are written: "n (%)", "mean (SD)", "median (IQR)", "mean ± SD".
+const FORMAT_UNITS = /^(n|no\.?|mean|median)?\s*(\(\s*(%|sd|se|iqr|range)\s*\)|±\s*(sd|se))$/i;
+const LEAD_UNITS = /ratio|risk|^([\w-]+ )*difference\b|^(95%\s*)?(CI|confidence interval)\b|coefficient|correlation|effect size|cohen|kappa|beta|β|\bS?MD\b|^(adj(usted|\.)?\s+)?(a?HR|a?OR|RR|IRR|AUC)$/i;
+const ONLY_CI = /^(95%\s*)?(CI|confidence interval)$/i, NAMES_CI = /\s*([(\[]95% CI[)\]]|(with )?95% CI)$/i;
+const isPercent = unit => /^(%|percent(age)?)$/i.test(unit || "");
+const NUMBERS = /^[<>≤≥~=±−+\-–—\/.,()[\]%\s\d]*\d[<>≤≥~=±−+\-–—\/.,()[\]%\s\d]*$/;
+// "p < 0.001", "P-value = .03", "p for trend = 0.01", "p = 2 × 10−5", "p = 3e-4"
+const P_CLAUSE = String.raw`\bp(?:[- ]?values?)?(?:\s+for\s+(?:trend|interaction|heterogeneity))?\s*(?:<=|>=|[<>=≤≥])\s*[\d.·]+(?:\s*[x×]\s*10\^?[-−⁻]?[\d⁰-⁹]+|e[-−]?\d+)?`;
+const P_TAIL = new RegExp(String.raw`(?:[,;]?\s*${P_CLAUSE}|\s*[(\[]\s*${P_CLAUSE}\s*[)\]])\s*$`, "i"),
+  P_IN = new RegExp(String.raw`[,;]?\s*${P_CLAUSE}(?=\s*[)\]]$)`, "i");
+function val(text, number, unit) {
+  let v = String(text || (number ?? "")).trim().replace(/(\d)·(\d)/g, "$1.$2");  // "4·87" reads as 4.87
+  if (!v || /^[-–—+]$/.test(v)) return '<span class="text-muted">—</span>';
+  unit = (unit || "").trim().replace(/(\d)·(\d)/g, "$1.$2");
+  // a unit that is only an interval goes after the estimate: 0.68 (95% CI 0.65–0.70)
+  if (/^(95%\s*)?(CI|confidence interval)\b.*\d/i.test(unit) && /^[-−–+]?[\d.,]+%?$/.test(v)) return `${esc(v)} (${esc(unit)})`;
+  // A trailing p-value ("20, p = .03", "4.2 (p = 0.01)") follows the estimate; the unit goes on the estimate.
+  const pv = v.match(P_TAIL);
+  if (pv?.index > 0) return `${val(v.slice(0, pv.index), null, unit)}${esc(pv[0])}`;
+  // A statistic that carries its interval: "OR (95% CI, 2.39 to 5.56)" with 3.65 is "OR 3.65 (95% CI, 2.39 to 5.56)".
+  const own = unit.match(/^([^()[\]]+?)\s*[(\[]\s*(95%\s*(CI|confidence interval)\b[^)\]]*\d[^)\]]*)[)\]]$/i);
+  if (own && /^[-−–+]?[\d.,]+%?$/.test(v)) return `${val(v, null, own[1])} (${esc(own[2])})`;
+  // A unit that reads as a phrase ("mean number of correct answers out of 12") or names a score restates the measure.
+  const phrase = (unit.replace(NAMES_CI, "").split(/\s+/).length > 4 || /\s(score|scale)$/i.test(unit)) && !/[\/²³]|\bper\s+[\d,]+/.test(unit) && !LEAD_UNITS.test(unit);
+  const measure = phrase && unit.match(/^(?:mm|cm|points?|pts?|(?:z|sd|t)[- ]?scores?)\b|\b(?:points?|pts?)$/i);  // "3 mm on VAS scale" is 3 mm
+  if (measure) unit = measure[0];
+  // a bare p-value says it is one: "p = 0.007", "p <0.001"
+  if (/^p([- ]?values?)?$/i.test(unit) && /^[<>≤≥=]?\s*\.?\d[\d.]*$/.test(v)) return esc(`p ${v.match(/^[<>≤≥=]?/)[0] || "="} ${v.replace(/^[<>≤≥=]\s*/, "")}`);
+  if (!unit || phrase && !measure || BARE_UNITS.test(unit) || FORMAT_UNITS.test(unit) || /,\s*n\s*\(%\)$/i.test(unit)) return esc(v);
+  // A rate whose value names its numerator but not its denominator: "−0.3 g/dL vs −0.1 g/dL" per 5 mL/min.
+  const per = unit.match(/^(\S+)\s+per\s+(.+)$/i), word = x => new RegExp(`(^|[^\\p{L}])${x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\p{L}])`, "iu");
+  // ponytail: only a concentration numerator ("g/dL"); count units ("cases", "times") carry their rate too many ways
+  const den = per?.[2].split(/\s+/)[0], denIn = den && (/^[\d.,]+$/.test(den) ? new RegExp(`(^|[^\\p{L}\\p{N}.,·])${den.replace(/[.]/g, "\\.")}($|[^\\p{L}\\p{N}.,·])`, "u") : word(den)).test(v);
+  if (per && /^[\p{L}µ]+\/[\p{L}]+$/u.test(per[1]) && word(per[1]).test(v) && !/\bper\b|\/\s*[\d\p{L}]|[.·]\p{L}|\p{L}[−-]1\b|⁻¹/u.test(v.split(per[1]).join(" ")) && !denIn
+    && !/\b(hours?|daily|days?|weekly|weeks?|monthly|months?|annual(ly)?|years?|yearly)\b/i.test(v)) {
+    // Written only after the interval ("0.1; 95% CI 0.1-0.2 mmol/L"), the rate is the estimate's too, so it goes aside.
+    const ci = v.search(/\bCI\b|confidence/i);
+    return ci >= 0 && ci < v.search(word(per[1])) ? `${esc(v)} <span class="text-muted">(${esc(unit)})</span>` : esc(`${v} per ${per[2]}`);
+  }
+  // A p-value inside the interval's bracket is passed over: "4.2 (3.1 to 5.0, p = .01) mmHg".
+  if (!NUMBERS.test(v.replace(P_IN, "").replace(/\b(to|SD|SE|vs|CI|confidence interval|IQR|range)\b:?|(?<=\d)e[-−+]?(?=\d)/gi, " ")))
+    // Prose measurements ("102.9 ± 9.2 preoperatively to 123.8 postoperatively") keep a lab or rate unit they lack, aside;
+    // not when a number already carries a unit ("1 week", "$22,931", "2.7% per year") or the value is a plan.
+    return /\d/.test(v) && /\/|^(mmHg|dB|[mµunp]?g|kg|[mµd]?L|IU|U|mmol|mEq|bpm|cm|mm)$/i.test(unit)
+      && !/\d\s*(?:[µ$%]|(?!(?:to|and|or|vs|versus|at|from|of|in|with|after|before|pre\w*|post\w*|male|female|respectively)\b)\p{L})/u
+        .test(v.replace(/\b(day|week|month|year|visit)s?\s+\d+|\b95%\s*(?=CI\b|confidence)/gi, " "))
+      && !/\b(to be|will|planned|assessed|measured|evaluated|determined)\b/i.test(v)
+      // the unit (or its first word: "Up/c ratio") already written anywhere: "41.7 [21.6, 66.4] ng/mL"
+      && !new RegExp(`(^|[^\\p{L}])${unit.split(/\s+/)[0].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\p{L}])`, "iu").test(v)
+      ? `${esc(v)} <span class="text-muted">(${esc(unit)})</span>` : esc(v);
+  const head = v.replace(/\s*[(\[].*$/, "");  // the estimate, without its interval
+  const hasPct = /%(?!\s*(CI|confidence))/i.test(v);  // "223 (34%)" has its %; "9 (95% CI 5, 12)" does not
+  if (/^(%|percent(age)?)\s*points?$|^pp$/i.test(unit)) return esc(`${v.replace(/%(?!\s*(CI|confidence))/gi, "")} percentage points`);
+  if (isPercent(unit)) return esc(hasPct ? v : /^[-−–+]?[\d.,]+$/.test(head) ? v.replace(head, `${head}%`) : `${v} %`);
+  if (hasPct) unit = unit.replace(/^(%|percent(age)?\b)\s*/i, "");
+  const raw = v;
+  if (!ONLY_CI.test(unit) && NAMES_CI.test(unit)) {
+    unit = unit.replace(NAMES_CI, "");
+    // Labelled only when the bracket holds two bounds.
+    if (!/CI|confidence/i.test(v)) v = v.replace(/([(\[])\s*(?=[-−–+]?[\d.,]+%?\s*(to|[–—,;]|-(?=\s*[-−–]?\d))\s*[-−–+]?\d)/, "$195% CI ");
+    if (isPercent(unit)) return esc(hasPct ? v : v.replace(/^([-−–+]?[\d.,]+)/, "$1%"));  // "33% (95% CI 25-41)"
+  }
+  const said = new RegExp(`(^|[^a-z])${unit.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^a-z])`, "i");
+  if (!unit || said.test(raw) || (ONLY_CI.test(unit) && /\bCI\b|confidence/i.test(raw))) return esc(v);
+  const label = /^[a-z][A-Z]/.test(unit) ? unit : unit[0].toUpperCase() + unit.slice(1);  // aOR stays aOR
+  return esc(LEAD_UNITS.test(unit) ? `${label} ${v}` : /^%?\//.test(unit) ? `${v}${unit}` : `${v} ${unit}`);
+}
+// Evidence stays out of the way: a "?" that shows the sentence a value was taken from.
+const ev = s => s ? `<button type="button" class="ev" data-ev="${esc(s)}" aria-label="Show source sentence">?</button>` : "";
+const table = (head, rows) => `<div class="table-responsive"><table class="table table-sm small-table mt-1">
+  <thead><tr>${head.map(h => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
+// Set at load time (trialkg.db.load FLAGS), the same test as the "p < 0.05" filter.
+const significant = ms => ms.some(m => m.significant);
+const NCT = /^(?:clinicaltrials:)?(NCT\d{8})$/i;
+const names = Object.create(null);  // CURIE -> name, for condition, drug and gene chips
+
+// path is under /api; ids in it go through enc, since result, arm and comparison ids hold a #.
+const enc = encodeURIComponent;
+async function api(path, params = {}) {
+  const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v != null && v !== ""));
+  // ponytail: the trial page draws once every source settles; a hung one fails after 30 s into Retry. Render per source if 30 s is too long.
+  try {
+    const r = await fetch(`/api/${path}?${qs}`, {signal: AbortSignal.timeout(30000)});
+    if (r.status === 404) return null;  // a single trial, entity or result the graph lacks
+    if (!r.ok) throw new Error(`${path} (${r.status})`);
+    return await r.json();
+  } catch (e) { throw e.name === "TimeoutError" ? new Error(`${path} (timed out)`) : e; }
+}
+
+// ---------- routing ----------
+
+let nav = 0;          // bumped on every route; a render drops its output once it is stale
+let lastList = {};    // filters of the list the user came from
+const listCache = new Map(); // hash -> {data, scroll}: going back to a list redraws at once, same scroll
+const LIST_CACHE = 10;
+let trialKeep = null;   // a list Retry re-renders the trial keeping the tab, Find query and loaded papers
+let openedTrial = null; // {id, from}: Back to that list puts focus on the trial's card
+let focusTotal = false;  // a pager link was used: focus the new page's heading
+let keepPending = false; // the next route came from setFilter, so a pending country edit survives
+
+function parseHash() {
+  const h = location.hash.slice(1), i = h.indexOf("?");
+  const path = (i < 0 ? h : h.slice(0, i)) || "/";
+  const params = Object.fromEntries(new URLSearchParams(i < 0 ? "" : h.slice(i + 1)));
+  for (const k of Object.keys(params)) {
+    const v = params[k];
+    // Only values the API accepts and the page can show (a switch is either on or absent).
+    if (!FILTERS.includes(k) || v === "" || (INTS.includes(k) && !/^-?\d+$/.test(v)) ||
+        (k === "skip" && !/^\d+$/.test(v)) || (k === "sort" && !SORTS.includes(v)) ||
+        (k === "randomized" && v !== "true" && v !== "false") ||
+        ((k === "has_paper_result" || k === "significant") && v !== "true")) delete params[k];
+  }
+  if (!params.text && params.sort === "relevance") delete params.sort;
+  return {path, params};
+}
+
+function listHash(params) {
+  const p = Object.entries(params).filter(([k, v]) => FILTERS.includes(k) && v !== "" && v != null &&
+    !(k === "skip" && !+v));
+  return "#/" + (p.length ? "?" + new URLSearchParams(p) : "");
+}
+
+function setFilter(changes, fresh = false) {
+  const params = {...(fresh ? {} : lastList), ...changes};
+  if (!("skip" in changes)) delete params.skip;
+  if (params.sort === "relevance" && !params.text) delete params.sort;
+  const hash = listHash(params);
+  if (hash === location.hash) return;
+  if (!fresh) keepPending = true;  // a fresh list is like a link: drafts do not carry over
+  location.hash = hash;
+}
+
+function route() {
+  const token = ++nav;
+  const shown = listCache.get(listHash(lastList));
+  if (shown && !$("list-view").classList.contains("d-none")) shown.scroll = window.scrollY;
+  hideTip();  // its "?" goes away with the page
+  trialCharts.forEach(c => c.destroy());
+  trialCharts = [];
+  chartQueue.clear();
+  hideSuggest();
+  // Clear all, Back and links drop a country still waiting for the list; filter clicks keep it.
+  const filterEdit = keepPending;
+  if (!filterEdit) { pendingCountry = null; focusFacet = null; focusTile = null; }
+  keepPending = false;
+  const {path, params} = parseHash();
+  if (path.startsWith("/trial/")) {
+    let id;
+    try { id = decodeURIComponent(path.slice(7)); } catch { id = path.slice(7); }
+    renderTrial(id, token);
+  } else renderList(params, token, filterEdit);
+}
+
+function showView(list) {
+  $("list-view").classList.toggle("d-none", !list);
+  $("detail-view").classList.toggle("d-none", list);
+  // The filters belong to the list; a trial page uses the full width.
+  $("filters").classList.toggle("d-none", !list);
+  if (!list) window.bootstrap?.Offcanvas.getInstance($("sidebar"))?.hide();
+  $("main").classList.toggle("col-lg-9", list);
+  $("main").classList.toggle("col-xl-10", list);
+}
+
+// ---------- list view ----------
+
+async function renderList(params, token, filterEdit = false) {
+  // Text typed but not yet submitted stays in the box when a filter click changes the list;
+  // Clear all, Back and links show the list's own text.
+  if (!filterEdit || (params.text || "") !== (lastList.text || "")) $("q").value = params.text || "";
+  lastList = params;
+  const backTo = openedTrial, toTotal = focusTotal;
+  const fromTrial = $("detail-view").contains(document.activeElement);  // left a trial by a link on it
+  openedTrial = null;
+  focusTotal = false;
+  showView(true);
+  document.title = (params.text ? `“${params.text}” — ` : "") + "trialkg explorer";
+  syncInputs(params);
+  renderChips(params, token);
+  const sort = params.sort || (params.text ? "relevance" : "newest");
+  $("sort").value = sort;
+  $("sort").querySelector('[value="relevance"]').disabled = !params.text;
+
+  const hash = listHash(params);
+  let data, scroll = 0, cached = listCache.has(hash);
+  if (cached) ({data, scroll} = listCache.get(hash));
+  else {
+    // The old count and pager would point at the previous query while this one loads.
+    $("results").innerHTML = spinner();
+    $("total").textContent = "Loading…";
+    $("nresults").textContent = "results";
+    $("pager").innerHTML = "";
+    try {
+      data = await api("trials", {...params, sort, limit: PAGE});
+    } catch (e) {
+      if (token !== nav) return;
+      $("total").textContent = "";
+      focusFacet = null;
+      for (const k of ["phase", "status", "study_type"]) $(`f-${k}`).innerHTML = "";
+      $("results").innerHTML = alertBox(e.message);
+      return;
+    }
+    if (token !== nav) return;
+  }
+  const skip = +params.skip || 0;
+  if (data.total && skip >= data.total) {  // a stale page number: go to the last page
+    location.replace(listHash({...params, skip: Math.floor((data.total - 1) / PAGE) * PAGE}));
+    return;
+  }
+  listCache.delete(hash);  // most recent last; drop the oldest past LIST_CACHE
+  listCache.set(hash, {data, scroll});
+  if (listCache.size > LIST_CACHE) listCache.delete(listCache.keys().next().value);
+  const count = `${data.total.toLocaleString()} trial${data.total === 1 ? "" : "s"}`;
+  $("total").textContent = count + (params.text ? ` from the ${TEXT_CANDIDATES} closest trials and papers` : "");
+  $("nresults").textContent = count;
+  $("results").innerHTML = data.trials.map(trialCard).join("") ||
+    `<div class="text-muted p-4 text-center">No trials match these filters.` +
+    (params.text ? ` The text search looks at the ${TEXT_CANDIDATES} closest trials and papers only;
+      remove the text to filter all trials.` : "") + `</div>`;
+  renderFacet("phase", data.facets.phase, params, phaseName);
+  renderFacet("status", data.facets.status, params, human);
+  renderFacet("study_type", data.facets.study_type, params, human);
+  focusFacet = null;
+  $("overview").classList.toggle("d-none", !data.total || !CHARTS);
+  if ($("overview").open && data.total) {
+    drawFacetCharts(data.facets, params);
+    renderStats(params, token);
+  }
+  renderPager(skip, data.total, params);
+  window.scrollTo(0, toTotal ? 0 : scroll);  // a page-number click starts at the top
+  // The trial view was just hidden, but focus inside it moves to body only at the next render.
+  const ae = document.activeElement;
+  const idle = !ae || ae === document.body || $("results").contains(ae) || $("detail-view").contains(ae);
+  if (backTo?.from === hash && idle)
+    [...$("results").querySelectorAll("a.stretched-link")]
+      .find(a => a.getAttribute("href") === `#/trial/${backTo.id}`)?.focus({preventScroll: cached});
+  else if ((toTotal || fromTrial) && idle) $("total").focus({preventScroll: true});
+}
+
+function entButton(e, kind) {
+  return `<button type="button" class="badge soft-${kind === "condition" ? "cond" : kind} ent me-1 mb-1"
+    data-kind="${kind}" data-id="${esc(e.id)}" data-name="${esc(e.name)}"
+    title="${esc(e.id)}: show trials with this ${kind}">${esc(e.name || e.id)}</button>`;
+}
+
+function trialCard(t) {
+  const year = t.start_year ? ` · ${t.start_year_anticipated ? "starts" : "started"} ${esc(t.start_year)}` +
+    (t.start_year_anticipated ? " (anticipated)" : "") : "";
+  return `<article class="card trial-card mb-2 position-relative"><div class="card-body py-2">
+    <div class="d-flex gap-2 align-items-start">
+      <div class="flex-grow-1">
+        <a class="fw-semibold text-body text-decoration-none stretched-link" href="#/trial/${esc(t.id)}">${esc(t.title || nct(t.id))}</a>
+        <div class="small text-muted">${esc(nct(t.id))}${year}${t.randomized ? " · randomized" : ""}</div></div>
+      ${t.has_paper_result ? `<span class="badge text-bg-success" title="A results paper has extracted results">
+        <i class="bi bi-journal-text" aria-hidden="true"></i> paper results</span>` : ""}
+      ${lastList.text ? `<span class="badge text-bg-light border" title="Similarity to the text">${esc(t.score.toFixed(2))}</span>` : ""}
+    </div>
+    <div class="mt-1">
+      <span class="badge soft-phase me-1">${esc(phaseName(t.phase))}</span>
+      ${t.status ? `<span class="badge soft-status me-1">${esc(human(t.status))}</span>` : ""}
+      ${t.study_type ? `<span class="badge text-bg-light border me-2">${esc(human(t.study_type))}</span>` : ""}
+      ${t.conditions.map(e => entButton(e, "condition")).join("")}${t.drugs.map(e => entButton(e, "drug")).join("")}
+    </div></div></article>`;
+}
+
+let expanded = false;    // all statuses shown
+let focusFacet = null;   // {key, value} of the facet button last pressed
+function renderFacet(key, values, params, fmt) {
+  const group = $(`f-${key}`);
+  const isActive = v => params[key] != null && String(params[key]) === String(v);
+  // A filter with no trials under the other filters still shows, so it can be removed here.
+  if (params[key] != null && !values.some(([v]) => isActive(v))) values = [...values, [params[key], 0]];
+  const activeIndex = values.findIndex(([v]) => isActive(v));
+  group.innerHTML = values.map(([v, n], i) => {
+    const extra = key === "status" && i >= SHOWN_STATUSES && i !== activeIndex ? "extra" : "";
+    if (v == null) return `<div class="facet-row unknown ${extra}"><span>Unknown</span><span class="text-nowrap">${n.toLocaleString()}</span></div>`;
+    const active = i === activeIndex;
+    return `<button type="button" class="facet-row ${active ? "active" : ""} ${extra}" aria-pressed="${active}"
+      data-key="${key}" data-value="${esc(v)}" title="${active ? "Remove this filter" : "Filter"}">
+      <span>${esc(fmt(v))}</span><span class="text-nowrap">${active ? '<i class="bi bi-x-lg" aria-hidden="true"></i> ' : ""}${n.toLocaleString()}</span></button>`;
+  }).join("") || `<div class="small text-muted">none</div>`;
+  if (group.querySelector(".extra")) {
+    group.classList.toggle("collapsed", !expanded);
+    group.insertAdjacentHTML("beforeend", `<button type="button" class="btn btn-link btn-sm p-0 more-statuses">
+      ${expanded ? "Show fewer" : `Show all ${values.length}`}</button>`);
+  }
+  // Redrawing drops keyboard focus; put it back on the facet the user just pressed.
+  if (focusFacet?.key === key &&
+      (document.activeElement === document.body || group.contains(document.activeElement)))
+    (group.querySelector(`[data-value="${CSS.escape(focusFacet.value)}"]`) || group.querySelector("button"))?.focus();
+}
+
+function renderPager(skip, total, params) {
+  const page = Math.floor(skip / PAGE), pages = Math.ceil(total / PAGE);
+  if (pages <= 1) { $("pager").innerHTML = ""; return; }
+  const item = (p, label, aria) => {
+    const off = p < 0 || p >= pages, cur = p === page && !label;
+    const inner = off || cur ? `<span class="page-link" ${cur ? 'aria-current="page"' : ""}>${label || p + 1}</span>`
+      : `<a class="page-link" href="${esc(listHash({...params, skip: p * PAGE}))}" ${aria ? `aria-label="${aria}"` : ""}>${label || p + 1}</a>`;
+    return `<li class="page-item ${off ? "disabled" : ""} ${cur ? "active" : ""}">${inner}</li>`;
+  };
+  const nums = [...new Set([0, page - 2, page - 1, page, page + 1, page + 2, pages - 1])]
+    .filter(p => p >= 0 && p < pages).sort((a, b) => a - b);
+  let html = item(page - 1, "‹", "Previous page");
+  nums.forEach((p, i) => {
+    if (i && p - nums[i - 1] > 1) html += `<li class="page-item disabled"><span class="page-link">…</span></li>`;
+    html += item(p);
+  });
+  $("pager").innerHTML = `<ul class="pagination pagination-sm flex-wrap">${html + item(page + 1, "›", "Next page")}</ul>`;
+}
+
+function renderChips(params, token) {
+  const keys = Object.keys(params).filter(k => LABELS[k] && !(BOOLS.includes(k) && k !== "randomized" && params[k] !== "true"));
+  $("nfilters").textContent = keys.length ? `(${keys.length})` : "";
+  const draw = () => {
+    $("chips").innerHTML = keys.map(k => {
+      let v = params[k];
+      if (k === "phase") v = phaseName(+v);
+      else if (k === "status" || k === "study_type") v = human(v);
+      else if (k === "randomized") v = v === "true" ? "yes" : "no";
+      else if (k === "has_paper_result" || k === "significant") v = "";
+      else if (k === "condition" || k === "drug" || k === "gene") v = names[v] || v;
+      const label = LABELS[k] + (v ? ": " + v : "");
+      return `<span class="badge rounded-pill text-bg-dark d-inline-flex align-items-center gap-1 text-wrap text-start">${esc(label)}
+        <button type="button" class="btn-close btn-close-white" style="font-size:.9rem" data-remove="${k}"
+          aria-label="Remove filter ${esc(label)}"></button></span>`;
+    }).join("") + (keys.length > 1 ? `<a href="#/" class="small ms-1 align-self-center">Clear all</a>` : "");
+  };
+  draw();
+  const missing = ["condition", "drug", "gene"].map(k => params[k]).filter(c => c && !names[c]);
+  if (missing.length) Promise.all(missing.map(c => api(`entities/${enc(c)}`)
+      .then(e => { if (e?.name) names[c] = e.name; }).catch(() => {})))
+    .then(() => { if (token === nav) draw(); });
+}
+
+function syncInputs(params) {
+  for (const k of ["start_year_min", "start_year_max", "randomized"]) $(`f-${k}`).value = params[k] || "";
+  $("f-country").value = pendingCountry ?? params.country ?? "";
+  for (const k of ["has_paper_result", "significant"]) $(`f-${k}`).checked = params[k] === "true";
+  countryInvalid(false);
+}
+
+// ---------- trial view ----------
+
+async function renderTrial(id, token) {
+  showView(false);
+  // Each history entry remembers the list it was opened from, so Back and the breadcrumb agree.
+  const from = history.state?.from ?? lastList;
+  history.replaceState({from}, "");
+  $("back").href = listHash(from);
+  openedTrial = {id, from: listHash(from)};
+  $("crumb").textContent = nct(id);
+  document.title = `${nct(id)} — trialkg explorer`;
+  $("detail").innerHTML = spinner();
+  window.scrollTo(0, 0);
+  const kept = trialKeep?.id === id ? trialKeep : null;  // taken now, so it never outlives this visit
+  trialKeep = null;
+  let t, drugs, diseases, sites, pubs, own;
+  try {
+    [t, drugs, diseases, sites, pubs, own] = await Promise.all([
+      // Drugs, conditions and sites only decorate the header; the trial reads without them.
+      api(`trials/${enc(id)}`), api(`trials/${enc(id)}/drugs`).catch(() => []),
+      api(`trials/${enc(id)}/conditions`).catch(() => []), api(`trials/${enc(id)}/sites`).catch(() => []),
+      // The two source lists settle apart, so one failing still shows the trial and the other.
+      api(`trials/${enc(id)}/publications`).catch(() => null), api(`trials/${enc(id)}/results`).catch(() => null)]);
+  } catch (e) {
+    if (token === nav) $("detail").innerHTML = alertBox(e.message);
+    return;
+  }
+  if (token !== nav) return;
+  if (!t) { $("detail").innerHTML = `<div class="alert alert-warning">No trial ${esc(id)} in the graph.</div>`; return; }
+  trialSites = sites;
+  const listLost = !pubs && !own ? "the trial's linked papers and registry results"
+    : !pubs ? "the trial's linked papers" : !own ? "the trial's registry results" : "";
+  const pubsOk = !!pubs;
+  pubs ||= []; own ||= [];
+  document.title = `${nct(id)}${t.title ? `: ${t.title}` : ""} — trialkg explorer`;
+
+  // Papers whose PubMed record names the trial's NCT id report it and are merged. A results
+  // reference only the registry lists may be about the trial or about related studies, so it
+  // is shown apart; a background reference's extraction is another study's.
+  const papers = pubs.filter(p => p.results_paper && p.has_result && namesTrialOf(p));
+  const cited = pubs.filter(p => p.results_paper && p.has_result && !namesTrialOf(p));
+  // Before enrolment there are no results, so those references can only be earlier studies.
+  // A suspended trial whose start is still an estimate has not enrolled either.
+  const notYet = {not_yet_recruiting: "the trial has not started", withdrawn: "the trial was withdrawn before enrolling"}[t.status]
+    || (t.start_year_anticipated && t.status === "suspended" ? "the trial has not started" : undefined);
+  const openCited = !papers.length && !notYet && cited.length === 1;  // a lone citation opens
+  // The registry keeps an estimated completion on Unknown and Terminated trials, so only an active status counts.
+  const unfinished = !notYet && t.completion_year_anticipated && ["recruiting", "active_not_recruiting", "enrolling_by_invitation", "suspended"].includes(t.status)
+    ? " and the trial is still under way" : "";
+  const interim = unfinished && !t.start_year_anticipated;  // a start still estimated has no interim results
+  const background = pubs.filter(p => !p.results_paper);
+  const emptyPapers = pubs.filter(p => p.results_paper && !p.has_result);
+  const reg = own[0];
+
+  const known = sites.map(s => s.country).filter(Boolean);
+  const byCountry = Object.entries(known.reduce((a, c) => (a[c] = (a[c] || 0) + 1, a), {})).sort((a, b) => b[1] - a[1]);
+  const countries = byCountry.slice(0, 3).map(([c]) =>
+    `<a href="${esc(listHash({country: c}))}" title="Show trials with a site in ${esc(c)}">${esc(c)}</a>`).join(", ") +
+    (byCountry.length > 3 ? ` and ${byCountry.length - 3} more` : "");
+  const year = (y, ant) => `${esc(y)}${ant ? " (est.)" : ""}`;
+  const dates = t.start_year && t.start_year === t.completion_year && !t.start_year_anticipated === !t.completion_year_anticipated
+    ? year(t.start_year, t.start_year_anticipated)
+    : t.start_year && t.completion_year
+    ? `${year(t.start_year, t.start_year_anticipated)} – ${year(t.completion_year, t.completion_year_anticipated)}`
+    : t.start_year ? `${t.start_year_anticipated ? "Starts" : "Started"} ${year(t.start_year, t.start_year_anticipated)}`
+    : t.completion_year ? `${t.completion_year_anticipated ? "Ends" : "Ended"} ${year(t.completion_year, t.completion_year_anticipated)}` : "";
+  const meta = [
+    `<a href="${ctgovUrl(id)}" target="_blank" rel="noopener">${esc(nct(id))}
+      <i class="bi bi-box-arrow-up-right small" aria-hidden="true"></i></a>`,
+    `<span class="badge soft-phase">${esc(phaseName(t.phase))}</span>`,
+    t.status && `<span class="badge soft-status">${esc(human(t.status))}</span>`,
+    t.study_type && esc(human(t.study_type)),
+    t.randomized && "Randomized",
+    dates && `<span title="Start – completion">${dates}</span>`,
+    t.last_update_year && `Updated ${esc(t.last_update_year)}`,
+    sites.length && `<button type="button" class="btn btn-link btn-sm p-0 align-baseline sites-toggle" aria-expanded="false"
+      aria-controls="trial-sites">${sites.length.toLocaleString()} site${sites.length > 1 ? "s" : ""}</button>${countries ? ` in ${countries}` : ""}`,
+  ].filter(Boolean);
+  const ents = [...diseases.map(e => entButton(e, "condition")), ...drugs.map(e => entButton(e, "drug"))].join("");
+  const n = (k, one, many = one + "s") => `${k.toLocaleString()} ${k === 1 ? one : many}`;
+  const shown = Math.min(papers.length, MAX_COMBINED);
+  const parts = (k, regOk) => [regOk && "the registry record", k && (papers.length > MAX_COMBINED
+    ? `${k} of the ${papers.length.toLocaleString()} papers naming this trial (the earliest by PubMed ID; the rest are under Papers)` : n(k, "paper") + " naming this trial")].filter(Boolean);
+  const links = list => capped(null, list.map(p =>
+    `<a class="me-2" target="_blank" rel="noopener" href="${pubmedUrl(p.id)}">PMID ${esc(pmid(p.id))}</a>`), 20, "papers");
+  // Why the linked papers are or are not merged, in one sentence.
+  // c: "combined here", "to be combined here" when some could not be read, or "" when a note below says which are not
+  const accounting = (c = "combined here") => {
+    const kinds = [
+      papers.length && `${papers.length} name${papers.length === 1 ? "s" : ""} ${esc(nct(id))}${papers.length > MAX_COMBINED
+        ? `; ${MAX_COMBINED} are ${(c || "combined").replace(/ here$/, "")} and the rest are listed below` : c ? ` and ${papers.length === 1 ? "is" : "are"} ${c}` : ""}`,
+      cited.length && `${cited.length} cited by the registry as results, though ${cited.length === 1 ? "its PubMed record does" : "their PubMed records do"} not name the trial (listed below${notYet ? cited.length === 1 ? " as an earlier study" : " as earlier studies" : ""})`,
+      background.length && `${background.length} background reference${background.length === 1 ? "" : "s"}, cited by the registry for context`,
+      emptyPapers.length && `${pcount(emptyPapers.length, "paper")} with nothing extracted`,
+    ].filter(Boolean);
+    const one = papers.length ? `which names ${esc(nct(id))}${c ? ` and is ${c}` : ""}`
+      : cited.length ? `cited by the registry as results, though its PubMed record does not name the trial (listed below${notYet ? " as an earlier study" : ""})`
+      : background.length ? "a background reference, which describes another study" : "a paper with nothing extracted";
+    // "599 linked papers: all background references", not "599 linked papers: 599 background references".
+    return !pubs.length ? "" : pubs.length === 1 ? `1 linked paper, ${one}.`
+      : `${n(pubs.length, "linked paper")}: ${kinds.length === 1 ? kinds[0].replace(/^[\d,]+ /, "all ") : kinds.join("; ")}.`;
+  };
+  const design = reg && [
+    reg.randomization_ratio && `Randomization ${esc(reg.randomization_ratio)}`,
+    reg.randomization_stratification_factors && `Stratified by ${esc(reg.randomization_stratification_factors)}`,
+    reg.recruitment_window && `Recruitment: ${esc(reg.recruitment_window)}`,
+    reg.recruitment_channel && `Recruited via ${esc(reg.recruitment_channel)}`,
+  ].filter(Boolean).join(" · ");
+
+  // The other linked papers by kind: [short form inside a bracket, whole form when it is the only kind].
+  const otherKinds = mainUnsure => [cited.length && [`${cited.length} ${notYet ? (cited.length === 1 ? "earlier study" : "earlier studies") : (cited.length === 1 ? "registry-cited result paper" : "registry-cited result papers")}${
+      mainUnsure ? `, ${cited.length === 1 ? "which" : "one of which"} may be the trial's main report` : ""}`],
+    background.length && [`${background.length} background`, n(background.length, "background reference")],
+    emptyPapers.length && [`${emptyPapers.length} with nothing extracted`, `${n(emptyPapers.length, papers.length ? "other linked paper" : "linked paper")} with nothing extracted`],
+  ].filter(Boolean).map(([short, whole = short]) => [short, whole]);
+  const otherPapers = mainUnsure => { const kinds = otherKinds(mainUnsure); return kinds.length > 1
+    ? `${n(pubs.length - papers.length, papers.length ? "other linked paper" : "linked paper")} (${kinds.map(([short]) => short).join(mainUnsure ? "; " : ", ")})`
+    : kinds[0][1]; };
+  // What the results card is made of, for k papers actually combined (fewer when some could not be read).
+  // lost: why some sources are missing, e.g. "1 paper naming this trial could not be loaded".
+  const intro = (k, lost = "", regOk = !!reg, pooled = false, mainUnsure = false, tabbed = false) => `
+    <p class="small text-muted mb-1">${parts(k, regOk).length ? `${parts(k, regOk).length > 1 ? "Combined from" : "From"} ${parts(k, regOk).join(" and ")}${lost ? `; ${lost}` : ""}. `
+      : lost ? `${lost.charAt(0).toUpperCase()}${lost.slice(1)}. ` : !pubs.length
+      ? "This trial has no registry results record and no linked papers. " : !cited.length ? "No results were extracted for this trial. " : ""}${
+      regOk && !papers.length && pubsOk ? `The registry record gives the design and eligibility; outcome values come only from papers that
+      name the trial, and ${pubs.length ? "no paper naming it has extracted results" : "none are linked"}. ` : ""}${
+      otherKinds(mainUnsure).length ? `${otherPapers(mainUnsure)}
+      ${pubs.length - papers.length === 1 ? "is" : "are"} under ${tabbed ? '<button type="button" class="btn btn-link btn-sm p-0 align-baseline go-tab" data-tab="tab-papers">Papers</button>' : "Papers"}.` : ""}</p>
+    ${regOk || k || cited.length ? `<p class="small text-muted mb-2">${k
+      ? `Values are as each abstract states them${pooled ? ", and a paper may pool several trials" : ""}; ` : ""}<span class="ev-demo"
+      aria-hidden="true">?</span><span class="visually-hidden">${k ? "the" : "The"} Show source sentence button</span> shows the sentence a value
+      was taken from${k ? ", and — means nothing was extracted for that arm" : ""}.</p>` : ""}`;
+  $("detail").innerHTML = `
+  <div class="bg-white border rounded p-3 mb-3">
+    <h1 id="trial-title" class="h4 mb-2" tabindex="-1">${esc(t.title || nct(id))}</h1>
+    <div class="meta-line small">${meta.map(m => `<span>${m}</span>`).join(" ")}</div>
+    ${sites.length ? `<div id="trial-sites" class="mt-2" hidden tabindex="-1"><ul class="site-list small mb-0 ps-3">${sites.slice(0, SHOWN_SITES).map(siteRow).join("")}</ul>
+      ${sites.length > SHOWN_SITES ? `<button type="button" class="btn btn-link btn-sm p-0 more-sites">Show all ${sites.length.toLocaleString()}</button>` : ""}</div>` : ""}
+    ${t.why_stopped ? `<div class="small text-muted mt-1">Stopped: ${esc(t.why_stopped.charAt(0).toUpperCase() + t.why_stopped.slice(1))}</div>` : ""}
+    ${reg?.study_info ? `<p class="small mt-2 mb-0">${esc(studyInfo(reg.study_info))}</p>` : ""}
+    ${design ? `<div class="small text-muted mt-1">${design}</div>` : ""}
+    ${ents ? `<div class="mt-2">${ents}</div>` : ""}
+  </div>
+  <div class="bg-white border rounded p-3">
+    <h2 class="h5 mb-1">Extracted results</h2>
+    ${listLost ? `<div class="alert alert-warning small py-2">Could not load ${listLost}${reg || pubs.length ? '<span class="list-shown">; what loaded is shown</span>' : ""}.
+      <button type="button" class="btn btn-sm btn-outline-secondary ms-2 retry">Retry</button></div>` : ""}
+    <div id="res-intro">${intro(shown, listLost ? `${listLost} could not be loaded` : "")}</div>
+    ${reg || pubs.length ? `<div id="combined">${spinner()}</div>` : ""}
+  </div>`;
+  const box = $("combined");
+  if (box) {
+    // The Papers tab: why each linked paper is or is not combined, then the ones that are not.
+    box.$data = {id, reg, papers, notYet, citedN: cited.length, unfinished: !!unfinished, accounting, intro, listLost, pubCount: pubs.length, cache: kept?.cache || new Map(), keep: kept?.keep,
+      related: `${cited.length ? `<section class="mb-4" id="cited-papers" tabindex="-1"><h3 class="h6 section-title">${notYet ? "Earlier studies the registry cites as results"
+        : "Cited by the registry as results"} (${cited.length})</h3>
+      <p class="small text-muted note">${cited.length === 1
+        ? (notYet ? `Since ${notYet}, this paper describes another, earlier study.`
+          : `Its PubMed record does not name ${esc(nct(id))}${unfinished}, so it ${interim ? "may report interim findings of this trial, or an earlier or related study" : unfinished ? "most likely describes an earlier or related study" : "may report this trial or a related study"}.`) + " It is"
+        : (notYet ? `Since ${notYet}, these papers describe other, earlier studies.`
+          : `Their PubMed records do not name ${esc(nct(id))}${unfinished}, so they ${interim ? "may report interim findings of this trial, or earlier or related studies" : unfinished ? "most likely describe earlier or related studies" : "may report this trial or related studies"}.`) + " They are"}
+        not combined with this trial's results.${openCited ? ""
+          : cited.length === 1 ? " Open it to load what was extracted from it." : " Open a paper to load what was extracted from it."}</p>
+      ${cappedCards(cited.map(p => paperCard(p, openCited)), "papers")}</section>` : ""}
+    ${background.length || emptyPapers.length ? `<section class="small"><h3 class="h6 section-title">Other linked papers</h3>
+      ${background.length ? `<div class="sub-block"><p class="text-muted mb-1">Background references (${background.length}): the registry cites ${background.length === 1
+        ? "it" : "them"} for context, not as results, so what was extracted is not shown.</p>${links(background)}</div>` : ""}
+      ${emptyPapers.length ? `<div class="sub-block"><p class="text-muted mb-1 mt-2">Linked results papers with nothing extracted (${emptyPapers.length}): nothing
+        was extracted from ${emptyPapers.length === 1 ? "its abstract, or it has" : "their abstracts, or they have"} not been processed.</p>${links(emptyPapers)}</div>` : ""}
+      </section>` : ""}`};
+  }
+
+  // Only if the user has not moved on (e.g. to the search box) while the trial loaded.
+  const ae = document.activeElement;
+  if (!ae || ae === document.body || $("detail-view").contains(ae) || $("list-view").contains(ae))
+    (kept && !box && $("detail").querySelector(".alert .retry") || $("trial-title")).focus({preventScroll: true});
+  if (box) loadCombined(box);
+}
+
+let trialSites = [];  // sites of the trial on screen, for "Show all"
+const siteRow = s => `<li>${esc(s.facility || "Site")}
+  <span class="text-muted">${esc([s.city, s.state, s.country].filter(Boolean).join(", "))}</span></li>`;
+const ctgovUrl = id => `https://clinicaltrials.gov/study/${enc(nct(id))}`;
+const pubmedUrl = id => `https://pubmed.ncbi.nlm.nih.gov/${enc(pmid(id))}/`;
+const byId = (a, b) => a.id.localeCompare(b.id, undefined, {numeric: true});
+const sub = (title, body) => body ? `<div class="sub-block"><h4 class="h6 small fw-semibold mt-3 mb-1">${title}</h4>${body}</div>` : "";
+// Long lists show their first items; the rest wait behind "Show all". An item (a group of
+// rows, a card, a link) is hidden whole, so a comparison never loses half its rows.
+const CAP = 15;
+const extra = h => h.replace(/^\s*<(details|a)\b( class=")?|<(tr)\b( class=")?/g, (m, t1, c1, t2, c2) => `<${t1 || t2} class="extra${c1 || c2 ? " " : '"'}`);
+function capped(head, items, cap = CAP, what = "rows") {
+  if (!items.length) return "";
+  const toggle = items.length > cap ? `<button type="button" class="btn btn-link btn-sm p-0 show-all" aria-expanded="false"
+      data-label="Show all ${items.length.toLocaleString()} ${what}">Show all ${items.length.toLocaleString()} ${what}</button>` : "";
+  if (head) return `<div class="capped">${table(head, items.map((x, i) => i < cap ? x : extra(x)).join(""))}${toggle}</div>`;
+  // In a list the toggle sits before the items it reveals: focus stays on it, Tab goes on into them.
+  return `<div class="capped">${[...items.slice(0, cap), toggle, ...items.slice(cap).map(extra)].join(" ")}</div>`;
+}
+const cappedCards = (cards, what) => capped(null, cards, 10, what);
+// One row per item; a column no item fills is left out.
+function listTable(items, cols, what = "rows") {
+  const used = cols.filter(([, f], k) => !k || items.some((x, i) => f(x, i)));
+  return capped(used.map(([h]) => h), items.map((x, i) => `<tr>${used.map(([, f]) => `<td>${f(x, i)}</td>`).join("")}</tr>`), CAP, what);
+}
+const cell = list => list.length ? list.join("<br> ") : '<span class="text-muted">—</span>';
+
+// Arm headings; two arms with one name are told apart by their place.
+function armNames(arms) {
+  const seen = arms.map(a => a.arm_name);
+  return arms.map((a, i) => !a.arm_name ? `Arm ${i + 1}`
+    : seen.indexOf(a.arm_name) !== seen.lastIndexOf(a.arm_name) ? `${a.arm_name} (arm ${i + 1})` : a.arm_name);
+}
+
+// Rows are names (metrics or events), one column per arm; a few arms fit side by side,
+// many go one row per arm and name, with only what was reported.
+const POOLED = '<span class="small text-muted">not reported by arm</span>';
+function armTable(arms, perArm, nameOf, show, head, planned = false) {
+  const names = [...new Set(perArm.flat().map(nameOf))];
+  if (!names.length) return "";
+  const labels = armNames(arms).map((l, i) => `${esc(l)}${arms[i].n != null && !/\bn\s*=\s*\d/i.test(l)
+    ? ` <span class="fw-normal text-muted text-nowrap arm-n">n = ${esc(arms[i].n)}${planned ? " planned" : ""}</span>` : ""}`);
+  const pooled = pooledNames(perArm, nameOf);
+  if (arms.length <= 6) return capped([head, ...labels], names.map(r => `<tr><th scope="row" class="fw-normal">${esc(r)}${perArm.flat().some(x => nameOf(x) === r && x.cited) ? CITED_BADGE : ""}</th>${pooled.has(r)
+    ? `<td colspan="${arms.length}">${show(perArm[0].find(x => nameOf(x) === r))} ${POOLED}</td>`
+    : perArm.map(xs => `<td>${cell(xs.filter(x => nameOf(x) === r).map(show))}</td>`).join("")}</tr>`), CAP, `${head.toLowerCase()}s`);
+  const missing = perArm.filter(xs => !xs.length).length, only = perArm.filter(xs => xs.length).length === 1 && armNames(arms)[perArm.findIndex(xs => xs.length)];
+  const whole = only && /\b(?:overall|all|safety|total|entire|pooled|combined)\b.*\b(?:population|patients|participants|subjects|cohort|sample|groups|arms|combined)\b|\b(?:pooled|combined)\b/i.test(only);
+  const empty = armNames(arms).filter((_, i) => !perArm[i].length);
+  return capped(["Arm", head, "Value"], arms.flatMap((a, i) => perArm[i].filter(x => !i || !pooled.has(nameOf(x))).map(x => pooled.has(nameOf(x))
+    ? `<tr data-arms="${armNames(arms).map(esc).join(" | ")}"><td>Not reported by arm</td><td>${esc(nameOf(x))}${x.cited ? CITED_BADGE : ""}</td><td>${show(x)}</td></tr>` :
+    `<tr><td>${labels[i]}</td><td>${esc(nameOf(x))}${x.cited ? CITED_BADGE : ""}</td><td>${show(x)}</td></tr>`))) +
+    (whole ? `<p class="small text-muted mb-0 note">Reported only for “${esc(only)}”, not by arm.</p>`
+      : missing ? `<p class="small text-muted mb-0 note">Nothing extracted for ${missing <= 3 ? esc(andList(empty)) : `${missing} of ${arms.length} arms`}.</p>` : "");
+}
+
+// Some extractions record "No exclusion criteria stated" as a criterion; that is not one.
+const realCriteria = criteria => criteria.filter(c => (c.text || "").trim() && /^(inclusion|exclusion)/i.test(c.criterion_type || "")
+  && !/^no\b.*\bcriteria\b.*\b(stated|reported|specified|given|mentioned)\b/i.test(c.text)).sort(byId);
+function criteriaLists(criteria, tagOf = null) {
+  const real = realCriteria(criteria);
+  const list = kind => {
+    const rows = real.filter(c => (c.criterion_type || "").toLowerCase().startsWith(kind));
+    return rows.length ? `<div class="col-md"><div class="crit-head text-capitalize fw-semibold small" data-label="${kind}" data-n="${rows.length}">${kind} (${rows.length})</div>
+      <ul class="crit-list small mb-0">${rows.map(c => `<li>${esc(c.text)}${ev(c.evidence_text)}${tagOf ? ` ${tagOf(c)}` : ""}</li>`).join("")}</ul></div>` : "";
+  };
+  const both = list("inclusion") + list("exclusion");
+  return both && `<div class="row g-2">${both}</div>`;
+}
+const geneChips = genes => genes.map(g => entButton(g, "gene")).join("");
+
+// Cut at the last "." or ";" outside brackets: "(FigHTN; NCT05432167)" stays whole.
+const andList = xs => new Intl.ListFormat("en", {type: "conjunction"}).format(xs);
+const firstSentence = text => { if (text.length <= 160) return text;
+  const head = text.slice(0, 160), cut = [...head.matchAll(/[.;](?=\s)/g)].map(m => m.index)
+    .filter(i => (head.slice(0, i).match(/[(\[]/g) || []).length === (head.slice(0, i).match(/[)\]]/g) || []).length).pop();
+  return cut !== undefined ? head.slice(0, cut + 1) : text.slice(0, 157).replace(/\s+\S*$/, "") + "…"; };
+const studyInfo = text => (text || "").replace(/\s*\(\s*PMID:?\s*\d+\s*\)/gi, "").replace(/(\(\s*)PMID:?\s*\d+[\s,;]+/gi, "$1")
+  .replace(/[\s,;]+PMID:?\s*\d+(?=\s*\))/gi, "").replace(/\s*\bPMID:?\s*\d+[.:]?/gi, "").replace(/\s+([.,;])/g, "$1").replace(/\s{2,}/g, " ").trim();  // the link names the PMID
+// The section heading already says how a paper is linked; only a mixed link adds to it.
+const namesTrialOf = p => p.sources.includes("pubmed") || p.ref_types.includes("DERIVED");
+const linkKind = p => namesTrialOf(p) && p.ref_types.includes("RESULT") ? "also listed by the registry as a result" : "";
+const paperCard = (p, open) => `<details class="paper border rounded mb-2" data-pmid="${esc(pmid(p.id))}"${open ? " open" : ""}>
+  <summary class="px-3 py-2"><span class="fw-semibold">PMID ${esc(pmid(p.id))}</span>${p.study_info
+      ? ` <span class="small snippet">${esc(firstSentence(studyInfo(p.study_info)))}</span>` : ""}
+    ${linkKind(p) ? `<span class="text-muted small">· ${linkKind(p)}</span>` : ""} <span class="paper-counts small text-muted"></span><span class="find-in small"></span></summary>
+  <div class="paper-body px-3 pb-3"></div></details>`;
+
+// One paper's extraction, grouped by arm and by comparison. A protocol's planned value that only
+// repeats its measure says nothing and is left out: when it is the measure's name, or when it adds
+// only what one of the paper's outcomes already says ("… between baseline and 30 min").
+const asWritten = t => (t || "").toLowerCase().replace(/[‐-―−]/g, "-").replace(/[^\p{L}\p{N}<>≤≥=±+\-.%]+/gu, " ").replace(/\.(?!\d)/g, " ").replace(/\s+/g, " ").trim();
+const holds = (t, w) => new RegExp(`(?<![\\p{L}\\p{N}.<>≤≥=±+-])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}]|\\.\\d)`, "u").test(t);
+const restated = (m, said) => { const n = asWritten(m.name), v = asWritten(m.value_text);
+  return !!n && (v === n || holds(v, n) && said.some(t => holds(t, v))); };
+// "SVR12 rate" as the SVR12 value: the measure's name standing in for a number; shown as the number when one was extracted
+const placeholder = m => { const n = asWritten(m.name), v = asWritten(m.value_text);
+  return !!n && holds(v, n) && /^(?:\s|rates?|percent(?:age)?s?|proportions?|values?|levels?|scores?|numbers?|%)*$/.test(v.replace(n, "")); };
+function paperParts(r) {
+  const protocol = !!r.result.protocol, said = r.outcomes.map(o => asWritten(o.text));
+  const arms = r.arms.sort(byId), comparisons = r.comparisons.sort(byId);
+  const childrenOf = (parents, list) => parents.map(p => list.filter(x => x.id.startsWith(`${p.id}.`)));
+  return {arms, names: armNames(arms), comparisons, protocol,
+    metrics: childrenOf(arms, r.metrics.filter(m => !(protocol ? restated(m, said) : placeholder(m) && m.value_numeric == null))
+      .map(m => !protocol && placeholder(m) ? {...m, value_text: ""} : m).sort(byId)), aes: childrenOf(arms, r.adverse_events.sort(byId)),
+    cmpMetrics: childrenOf(comparisons, r.comparison_metrics).map(ms => ms.sort(byId)),
+    outcomes: r.outcomes.filter(o => (o.text || "").trim()).sort(byId)};
+}
+const metricValue = m => `${val(m.value_text, m.value_numeric, m.unit)}${ev(m.source_sentence)}`;
+const aeValue = e => `${/^count$/i.test(e.unit || "") && /^\d+$/.test(String(e.value_text || (e.incidence_numeric ?? "")).trim())
+  ? `${esc(String(e.value_text || e.incidence_numeric).trim())} (count)` : val(e.value_text, e.incidence_numeric, e.unit)}${perWhat(e)}${ev(e.source_sentence)}`;
+// "77% of injections" beside "35%" (of participants): a percent of anything but participants names it
+// Only for a bare "%" unit, whose denominator val() does not print ("30" prints as "30%"); "2 (10%) eyes" already names it.
+const perWhat = e => { const t = e.value_text || "", u = isPercent((e.unit || "").trim()) && /%\s*[)\]]?\s*$|^\s*\d[\d.,]*\s*$/.test(t)
+  ? unitOf(e).match(/^% of (?!participants$)(.+)$/) : null;
+  return u && !spread(e) && !new RegExp(`\\b${u[1]}\\b`, "i").test(t) ? ` <span class="text-muted">of ${esc(u[1])}</span>` : ""; };
+// The loader marks protocols and cited findings (another study's result a paper quotes) and drops their
+// p < 0.05 flags: neither is this trial's result (trialkg.db.load mark_provenance).
+const cited = (p, i) => !!p.comparisons[i].cited;
+const CITED_BADGE = ' <span class="badge text-bg-light border" title="Data from another study that this paper cites, not its own result">cited finding</span>';
+// A protocol's arm values are its plan, unless every one is quoted from another study.
+const plannedValues = p => p.protocol && !p.metrics.flat().every(m => m.cited);
+const armHeading = p => !p.protocol ? "Results by arm" : !p.metrics.some(x => x.length) ? cmpHeading([p])
+  : plannedValues(p) ? "Planned by arm" : "Cited values by arm";
+// A protocol holds plans unless everything it reports is quoted from another study.
+const plans = p => plannedValues(p) || p.protocol && !p.comparisons.every((_, i) => cited(p, i));
+const cmpHeading = ps => ps.every(s => s.protocol) ? (ps.every(s => s.comparisons.every((_, i) => cited(s, i))) ? "Cited findings" : "Planned analyses") : "Statistical comparisons";
+// A comparison's rows share its name (and source) cell; data-g keeps them together when filtered.
+const comparisonRows = (p, g, source = "") => p.comparisons.map((c, i) => {
+  const ms = p.cmpMetrics[i], span = Math.max(ms.length, 1), cite = cited(p, i);
+  // The badge sits on the measure that reached it, not on the comparison's other measures.
+  const name = `<td rowspan="${span}">${esc(c.comparison_name)}${cite ? CITED_BADGE : ""}</td>${source ? `<td rowspan="${span}">${source}</td>` : ""}`;
+  return ms.length ? ms.map((m, k) => `<tr data-g="${g}${i}">${k ? "" : name}<td>${esc(m.name)}${m.cited && !cite ? CITED_BADGE : ""}${significant([m])
+    ? ' <span class="badge text-bg-success">p &lt; 0.05</span>' : ""}</td><td>${metricValue(m)}</td></tr>`).join("")
+    : `<tr data-g="${g}${i}">${name}<td colspan="2" class="text-muted">No values extracted</td></tr>`;
+});
+// Charts in a hidden tab or a closed block would be drawn at zero size; they wait to be seen.
+const chartQueue = new Map();  // canvas id -> draw
+function drawVisible() {
+  for (const [id, draw] of chartQueue) {
+    const el = $(id);
+    if (!el) chartQueue.delete(id);
+    else if (!el.closest(".tab-pane:not(.active), details:not([open]), [hidden], #combined:not(.finding) .capped:not(.expanded) > .extra, #combined.finding .miss, #combined.finding details.paper.filtered .chart-box") && !(el.closest("#combined.finding") && !el.closest("details.paper"))) {
+      chartQueue.delete(id);
+      draw();
+    }
+  }
+}
+// Adverse events of one paper: a chart of the largest over the table.
+function aeBlock(p, chartId, planned = false) {
+  const chart = aeChartData(p.arms, p.aes);
+  if (chart) chartQueue.set(chartId, () => {
+    const cfg = barConfig({labels: chart.events, datasets: chart.datasets, horizontal: true, legend: true});
+    delete cfg.options.scales.x.ticks.precision;  // incidences can be fractions
+    cfg.options.scales.x.title = {display: true, text: chart.axis};
+    trialChart(chartId, `Largest adverse events by arm (${chart.axis})`, cfg);
+  });
+  return (chart ? `<div class="small text-muted chart-caption">${esc(chart.caption)}</div><div class="chart-box mb-2"
+    style="height:${Math.min(chart.events.length * Math.min(chart.datasets.length, 3) * 22 + 60, 480)}px"><canvas id="${esc(chartId)}"></canvas></div>` : "")
+    + armTable(p.arms, p.aes, e => e.event_name, aeValue, "Event", planned);
+}
+const pcount = (k, one, many = one + "s") => `${k.toLocaleString()} ${k === 1 ? one : many}`;
+
+// A response kept for the trial page, so a Retry or a card asks only for what it has not had.
+const cached = (cache, url) => {
+  if (!cache) return api(url);
+  if (!cache.has(url)) { const req = api(url); cache.set(url, req); req.catch(() => cache.delete(url)); }  // a failure is asked again
+  return cache.get(url);
+};
+// What a Retry restores: the tab, the Find query and the paper cards open.
+const keepOf = box => ({q: $("find")?.value || "", tab: box.querySelector(".nav-link.active")?.id,
+  open: [...box.querySelectorAll("details.paper[open]")].map(c => c.dataset.pmid),
+  read: [...box.querySelectorAll('details.paper[data-state="done"]')].map(c => c.dataset.pmid)});
+// A related study's card: everything extracted from that one paper, read when it first opens.
+async function loadPaper(card, quiet = false) {  // quiet: the batch loader runs Find once per batch
+  if (card.dataset.state && card.dataset.state !== "failed") return;
+  card.dataset.state = "loading";
+  const cbox = card.closest("#combined");
+  if (cbox) syncLoadButton(cbox);
+  const body = card.querySelector(".paper-body");
+  body.innerHTML = spinner();
+  let r;
+  try {
+    r = await cached($("combined")?.$data?.cache, `publications/${enc(card.dataset.pmid)}/full-result`);
+  } catch (e) {
+    card.dataset.state = "failed";
+    if (card.isConnected) body.innerHTML = alertBox(e.message);
+    if (!quiet && $("find")?.value.trim()) findInTrial($("find").value, false);
+    return;
+  }
+  if (!card.isConnected) return;
+  card.dataset.state = "done";
+  textCache.delete(card);
+  if (!r) {
+    body.innerHTML = '<p class="small text-muted mb-0">Nothing was extracted from this paper.</p>';
+    if (!quiet && $("find")?.value.trim()) findInTrial($("find").value, false);
+    return;
+  }
+  const p = paperParts(r), proto = p.protocol, values = p.metrics.flat().length;
+  const sig = p.cmpMetrics.filter(significant).length;
+  const counts = [p.arms.length && pcount(p.arms.length, "arm"), values && pcount(values, "value"),
+    p.comparisons.length && pcount(p.comparisons.length, "comparison"), p.aes.flat().length && pcount(p.aes.flat().length, "adverse event")].filter(Boolean);
+  card.querySelector(".paper-counts").innerHTML = (counts.length ? `· ${counts.join(" · ")}` : "") +
+    (sig ? ` <span class="badge text-bg-success">${pcount(sig, "comparison")} at p &lt; 0.05</span>` : "");
+  body.innerHTML = `<p class="small mb-2 study-info">${esc(studyInfo(r.result.study_info))} <a class="text-nowrap" href="${pubmedUrl(card.dataset.pmid)}" target="_blank"
+      rel="noopener">PMID ${esc(card.dataset.pmid)} on PubMed <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a></p>` +
+    ([
+    sub("Arms", listTable(p.arms, [["Arm", (a, i) => `${esc(p.names[i])}${ev(a.source_sentence)}`],
+      ["n", a => `${esc(a.n ?? "")}${proto && a.n != null ? ' <span class="text-muted">planned</span>' : ""}`], ["Dose", a => esc(a.dosage || "")]], "arms")),
+    sub(armHeading(p), (t => t && (plannedValues(p) ? '<p class="small text-muted mb-1">This paper is a protocol: its values are the planned design, not results.</p>' : "") + t)(
+      armTable(p.arms, p.metrics, m => m.name, metricValue, "Measure", proto))),
+    sub(cmpHeading([p]), capped(["Comparison", "Measure", "Value"], comparisonRows(p, `c${card.dataset.pmid}-`), CAP, "comparisons")),
+    sub("Outcomes", p.outcomes.length && `<ul class="small mb-0">${p.outcomes.map(o => `<li>${esc(o.text)}${ev(o.evidence_text)}</li>`).join("")}</ul>`),
+    sub("Adverse events", r.adverse_events.length && aeBlock(p, `c-aes-${card.dataset.pmid}`, proto)),
+    sub("Population studied", criteriaLists(r.criteria)),
+    sub("Genes required", r.genes.length && `<div class="gene-chips">${geneChips(r.genes)}</div>`),
+  ].filter(Boolean).join("") || '<p class="small text-muted mb-0">No arms, values or criteria were extracted from this paper.</p>');
+  // Find, if in use, looks again now the body is there; it draws what is visible.
+  if (quiet) return;
+  if ($("find")?.value.trim()) findInTrial($("find").value, false); else drawVisible();
+}
+
+// The trial's own results, one tab per topic. The registry record and every paper that names
+// the trial are combined: lists and comparisons in one table with a Source column, values by
+// arm one table per paper (each paper names its arms its own way). Related studies stay cards.
+const MAX_COMBINED = 20;  // ponytail: papers past this stay as cards on the Papers tab; page them in if trials need more
+// Two criteria are the same when they say the same words the same way: case, spacing, punctuation
+// spacing ("1.73 m2" = "1.73m2"), a serial comma, hyphens between words, final punctuation, number
+// words ("six" = "6"), dash kinds and "30.0" vs "30" are ignored; "the" is dropped; every other word (a/an too, so
+// "vitamin A" stays), sign, unit, threshold and direction counts.
+// ponytail: exact wording; reworded criteria stay as two items
+const NUMBER_WORDS = {one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12};
+const criterionKey = c => `${c.criterion_type.slice(0, 2).toLowerCase()}|${c.text.toLowerCase().replace(/[‐-―−]/g, "-")
+  .replace(/\bthe /g, "").replace(/\b[a-z]+\b/g, w => Object.hasOwn(NUMBER_WORDS, w) ? NUMBER_WORDS[w] : w).replace(/(\d+)\.0+\b/g, "$1")
+  .replace(/(?<=[a-z])-(?=[a-z])/g, " ").replace(/,(?=\s*(?:and|or)\b)/g, "").replace(/\s*([^\p{L}\p{N}\s])\s*/gu, "$1")
+  .replace(/(\d) (?=[a-z])/g, "$1").replace(/\s+/g, " ").replace(/[.;:,]+$/, "").trim()}`;
+async function loadCombined(box, retry = false) {
+  const d = box.$data, merged = d.papers.slice(0, MAX_COMBINED);
+  const keep = d.keep || keepOf(box), fromList = !!d.keep;  // a Retry restores them
+  retry ||= fromList;
+  delete d.keep;
+  // Focus follows a Retry only if the reader has not moved on meanwhile.
+  const refocus = el => { const ae = document.activeElement; if (el && !ae?.matches?.("input, textarea") && (!ae || ae === document.body || ae.id === "trial-title" || box.contains(ae) || ae.classList.contains("retry"))) el.focus(); };
+  trialCharts = trialCharts.filter(c => box.contains(c.canvas) ? (c.destroy(), false) : true);  // a retry draws them again
+  box.innerHTML = spinner();
+  // Each request settles on its own, so one that fails leaves the rest shown; what loaded is
+  // kept, so Retry asks again only for what failed.
+  const cache = d.cache ||= new Map();
+  const get = url => cached(cache, url);
+  const REG = [["arms", "registry arms"], ["as-run-arms", "registry groups as run"], ["criteria", "registry criteria"], ["genes", "registry genes"]];
+  const settled = await Promise.allSettled([...(d.reg ? REG.map(([k]) => get(`results/${enc(d.reg.id)}/${k}`)) : []),
+    ...merged.map(p => get(`publications/${enc(pmid(p.id))}/full-result`))]);
+  if (!box.isConnected) return;
+  const regSettled = d.reg ? settled.slice(0, REG.length) : [], paperSettled = settled.slice(regSettled.length);
+  const regd = d.reg && regSettled.some(x => x.status === "fulfilled") ? regSettled.map(x => x.value || []) : null;
+  const rs = paperSettled.map(x => x.value), state = merged.map((p, i) => paperSettled[i].status === "rejected" ? "failed" : rs[i] ? "ok" : "unread");
+  const regFailed = REG.filter((k, i) => regSettled[i]?.status === "rejected").map(([, name]) => name);
+  const failed = [...(regFailed.length === REG.length ? ["the registry record"] : regFailed),
+    ...merged.filter((p, i) => state[i] === "failed").map(p => `PMID ${pmid(p.id)}`)];
+  const unread = merged.filter((p, i) => state[i] === "unread").map(p => `PMID ${pmid(p.id)}`);
+  const nFailed = state.filter(x => x === "failed").length;
+  // A paper reports another trial when the sentence saying what it is, or a registration sentence ("Study ID: NCT…",
+  // "registered as NCT…"), names another trial by a full id and nothing else in it names this one. A parent study it
+  // draws on is no conflict, nor is this trial named only as where participants came from. An id one digit off this
+  // trial's ("NCT03287279" for NCT03087279, "NCT0328695") is taken as a typo for it.
+  // ponytail: sentence heuristic; a registration field in the extraction would make this exact
+  const me = nct(d.id).toUpperCase().slice(3);
+  const near = (a, b) => { let k = 0; while (k < a.length && a[k] === b[k]) k++;
+    return a === b || [a.slice(k + 1) === b.slice(k + 1), a.slice(k + 1) === b.slice(k), a.slice(k) === b.slice(k + 1)].some(Boolean); };
+  const idsIn = t => (t.toUpperCase().match(/\bNCT\s?\d{7,8}\b/g) || []).map(x => x.slice(3).trim());
+  const sentences = t => t.split(/(?<=[.;])\s+(?=[A-Z])/).reduce((out, x) => {  // a "." inside brackets does not end one
+    const last = out.at(-1); return last !== undefined && (last.match(/[(\[]/g) || []).length > (last.match(/[)\]]/g) || []).length
+      ? [...out.slice(0, -1), `${last} ${x}`] : [...out, x]; }, []);
+  const elsewhere = merged.map((p, i) => {
+    const sents = sentences(studyInfo(rs[i]?.result?.study_info));
+    const lead = [sents[0] || "", ...sents.filter(x => /^\s*(study id|trial registration|registration|clinicaltrials\.gov|NCT\s?\d)|\bregistered\b/i.test(x))];
+    const other = [...new Set(lead.flatMap(idsIn).filter(x => x.length === 8 && !near(x, me)))];
+    const mine = sents.filter(x => idsIn(x).some(y => near(y, me)) && (lead.includes(x) || !/\b(previously (participated|enrolled|treated|randomi[sz]ed)|prior (study|studies|trial|trials)|participated|completed|parent|rolled over|enrolled from)\b/i.test(x)));
+    return other.length && !mine.length ? other.map(x => `NCT${x}`) : null;
+  });
+  // A review article summarises several studies, so its values are not this trial's results. A systematic review that
+  // pools trials stays combined and is marked pooled.
+  // Not one that names this trial up front, or reports data: a systematic review, meta-analysis, case series or
+  // "review of five phase 3 trials" is pooled (below).
+  const review = merged.map((p, i) => { const t = sentences(studyInfo(rs[i]?.result?.study_info))[0] || "";
+    return /\b(comprehensive|narrative|literature|scoping|critical|state-of-the-art) review\b|\breview article\b|^\s*(this is )?(a )?review (of|on)\b/i.test(t)
+      && !idsIn(t).some(y => near(y, me))
+      && !/\bsystematic\b|meta-analy|case series|\b(data|results) (from|of)\b|\b(two|three|four|five|six|several|multiple|\d+) (\S+ ){0,4}(trials|studies)\b/i.test(t); });
+  const apart = merged.map((p, i) => elsewhere[i] || review[i]);
+  const reviewIds = merged.filter((p, i) => review[i] && !elsewhere[i]).map(p => `PMID ${pmid(p.id)}`);
+  const elsewhereLost = [...merged.flatMap((p, i) => elsewhere[i] ? [`PMID ${pmid(p.id)}'s summary names ${andList(elsewhere[i])} rather than this trial, so it is not combined`] : []),
+    ...reviewIds.length ? [`${andList(reviewIds)} ${reviewIds.length === 1 ? "is a review article, so it is" : "are review articles, so they are"} not combined`] : []];
+  // The Papers tab has its own section for papers on another trial, so its note leaves them out.
+  const lostOf = mine => [...mine, nFailed && `${pcount(nFailed, "paper", "papers")} naming this trial could not be loaded`,
+    unread.length && `nothing could be read from ${pcount(unread.length, "paper", "papers")} naming this trial`].filter(Boolean).join("; ");
+  const paperLost = lostOf(elsewhereLost), tabLost = lostOf([]);
+
+  // What kind of paper it is, from its whole design text: "a secondary analysis of ...", "pooled data from ...".
+  const pooled = /\bpooled\s+(?:\w+\s+){0,2}(analys[ie]s|data)\b|\bpooling\s+(?:of\s+)?data\b|\bre-?analys[ie]s of (?:\w+\s+){0,3}trials\b|(?<!rigou?r of )\bsystematic (literature )?review\b|\bmeta-analy[sz]|\breview of (?:[^\s.;()]+\s+){0,6}(trials|studies)\b|\b(from|across|of) (the )?(two|three|four|five|six|\d+) (?:(?!prior|previous|antecedent|parent|core)[^\s.;()]+\s+){0,4}(trials|studies)\b/i;
+  const kind = t => ({pooled: pooled.test(t), postHoc: /\bpost[- ]hoc\b/i.test(t),
+    secondary: /\b(secondary|post[- ]hoc|ancillary|subgroup)\s+(?:data\s+)?(analys[ie]s|study|report)\b|\bsub-?study\b|\bre-?analys[ie]s\b/i.test(t)});
+  const srcs = [];
+  if (regd) srcs.push({label: "Registry", href: ctgovUrl(d.id), arms: regd[0].sort(byId), asRun: regd[1].sort(byId),
+    criteria: regd[2], genes: regd[3], info: d.reg.study_info});
+  merged.forEach((p, i) => rs[i] && !apart[i] && srcs.push({label: `PMID ${pmid(p.id)}`, pmid: pmid(p.id), href: pubmedUrl(p.id), r: rs[i],
+    ...paperParts(rs[i]), criteria: rs[i].criteria, genes: rs[i].genes, info: rs[i].result.study_info,
+    ...kind(studyInfo(rs[i].result.study_info))}));
+  // The trial's own results papers first, the one with most values first, so the block shown open is the main one.
+  // ponytail: "main paper" guessed from labels and counts; an extraction flag for secondary analyses would be sturdier
+  const weight = x => (x.protocol || x.pooled || x.postHoc || x.secondary ? 1e6 : 0) - x.metrics.flat().length - x.comparisons.length;
+  const papers = srcs.filter(x => x.r).sort((a, b) => weight(a) - weight(b)), registry = srcs.find(x => !x.r);
+  const label = x => `${esc(x.label)}${x.protocol ? " · protocol" : x.pooled ? " · pooled analysis" : x.postHoc ? " · post hoc analysis" : x.secondary ? " · secondary analysis" : ""}`;
+  const tag = x => `<a class="src-tag" href="${x.href}" target="_blank" rel="noopener">${label(x)}</a>`;
+  const multi = rows => new Set(rows.flatMap(x => x.srcs || [x.s])).size > 1;
+  const fromNote = x => `<p class="small text-muted mb-1 src-note">From ${tag(x)}</p>`;
+  const from = rows => rows.length && !multi(rows) && srcs.length > 1 ? fromNote(rows[0].s) : "";
+  const block = html => html ? `<div class="sub-block">${html}</div>` : "";  // a source note hides with what it labels
+  // Past a few papers, each paper's block folds to one line saying what that paper studied.
+  const clip = t => t.length > 60 ? `${t.slice(0, 59).replace(/\s+\S*$/, "")}…` : t;
+  // A folded block names its first few items: what this tab lists from that paper.
+  const descriptive = /^(total )?(sample size|n|female|male|age|proportion of sample)$/i;
+  const measured = s => [s.metrics.flat().map(m => m.name).filter(x => !descriptive.test((x || "").trim())), s.comparisons.map(c => c.comparison_name), s.outcomes.map(o => o.text)];
+  const gist = (s, names) => {
+    const ns = names(s).map(xs => [...new Set(xs.map(x => (x || "").trim()).filter(Boolean))]).find(xs => xs.length) || [];
+    if (!ns.length) return "";
+    // Names sharing their first words ("LS mean change in serum magnesium: overall; baseline <0.74") say them once.
+    const ws = ns.slice(0, 3).map(x => x.split(/\s+/));
+    let k = 0;
+    while (ws.length > 1 && ws.every(w => w.length > k + 1 && w[k] === ws[0][k])) k++;
+    while (k && /^(at|and|the|to|[(\[]|weeks?|months?|days?|visits?)$/i.test(ws[0][k - 1])) k--;  // "HbA1c at week: 26; 52" is "HbA1c: at week 26; …"
+    const head = k >= 3 ? `${ws[0].slice(0, k).join(" ").replace(/[:,;]$|[:,;](?=\s+\S+$)/g, "")}${/^(by|in|of|for|with|from)$/i.test(ws[0][k] || "") ? ` ${ws[0][k]}` : ""}: ` : "", tails = [...new Set(ws.map(w => clip(w.slice(head ? k : 0).join(" "))))];
+    const g = `${head}${tails.map(t => head ? t.replace(/^(?:by|in|of|for|with|from)\s+/i, "") : t).join("; ")}${ns.length > 3 ? "; …" : ""}`;
+    return g.length > 110 ? `${g.slice(0, 109).replace(/\s+\S*$/, "")}…` : g;
+  };
+  // Result papers the registry cites without naming a finished trial may hold its main report: then no paper's block opens itself.
+  const mainUnsure = d.citedN > 0 && !d.notYet && !d.unfinished && papers.length > 3;
+  const perPaper = (list, title, body, size, names = measured, openFirst = !mainUnsure) => list.map((s, i) => list.length > 3
+    ? `<details class="res-block sub-block mt-2"${i || !openFirst ? "" : " open"}><summary class="small"><span class="fw-semibold src-label">${
+      s.protocol ? `${title(s)} · ` : ""}${label(s)}</span> <span class="text-muted">(<span class="fold-n" data-label="${esc(size(s))}">${size(s)}</span>)${(g => g ? ` — ${esc(g)}` : "")(gist(s, names))}</span></summary>
+      <p class="small mb-1">${s.info ? `<span class="text-muted">${esc(firstSentence(studyInfo(s.info)))}</span> ` : ""}<a href="${s.href}" target="_blank" rel="noopener">PMID ${esc(s.pmid)} on PubMed <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a></p>
+      ${body(s)}</details>`
+    : sub(`${title(s)}${srcs.length > 1 ? ` · ${tag(s)}` : ""}`, body(s))).join("");
+  const distinct = (xs, name, one) => pcount(new Set(xs.flat().map(name)).size, one);
+
+  // Arms: the registry's planned arms, each with its group as run when the names agree, then each paper's.
+  // Arm names compared as said: case, spacing, brackets, "group"/"arm"/"cohort", sample sizes
+  // ("(n=40)", ", n=40"), codes ("(MK-3475)") and bracketed abbreviations aside; a dose's own
+  // punctuation counts ("1.5 mg" is not "1–5 mg"; "X (100 mg)" is "X 100 mg").
+  const armKey = t => (t || "").toLowerCase().replace(/[‐-―−]/g, "-").replace(/[,;]?\s*\bn\s*=\s*\d+/g, " ")
+    .replace(/\(\s*\)|\([a-z]+-?\d+\)|\((?![^)]*\d)[^)]*\)/g, " ").replace(/[^a-z0-9.%\/-]+/g, " ")
+    .replace(/(?<!\d)[.\/-]|[.\/-](?!\d)/g, " ").replace(/\b(group|arm|cohort)\b/g, " ").replace(/\s+/g, " ").trim();
+  // Extra treatment text earns its place only by a number the text already shown lacks.
+  // Durations ("26 weeks") are left out: the same regimen is often timed differently.
+  const nums = t => (t || "").replace(/\d+(\.\d+)?\s*-?\s*(weeks?|months?|days?|years?|hours?)\b/gi, " ").match(/\d+(\.\d+)?/g) || [];
+  const addsNumber = (extra, shown) => nums(extra).some(x => !nums(shown).includes(x));
+  const asRunDose = g => [g.intervention, g.dosage, g.route, g.schedule].filter(Boolean).join(" · ");
+  // A planned arm and a group as run are one row only when exactly one of each has that name.
+  const pair = new Map();
+  if (registry) for (const a of registry.arms) {
+    const k = armKey(a.arm_name), gs = registry.asRun.filter(g => armKey(g.group_label) === k);
+    if (k && gs.length === 1 && registry.arms.filter(b => armKey(b.arm_name) === k).length === 1) pair.set(a, gs[0]);
+  }
+  const paired = new Set(pair.values());
+  const regArms = registry ? [...registry.arms.map(a => {
+      const g = pair.get(a);
+      return {s: registry, name: a.arm_name || "Arm", ev: a.source_sentence, type: human(a.arm_type),
+        // the as-run details when there are any, else the planned dose
+        dose: g && asRunDose(g) ? asRunDose(g) : a.dosage, doseEv: g && asRunDose(g) && g.evidence_text !== a.source_sentence ? g.evidence_text : null,
+        // the planned dose too when it says something (a number) the as-run details do not
+        planned: g && asRunDose(g) && addsNumber(a.dosage, asRunDose(g)) ? a.dosage : null};
+    }), ...registry.asRun.filter(g => !paired.has(g))
+      .map(g => ({s: registry, name: g.group_label || "Group", ev: g.evidence_text, type: "As run", dose: asRunDose(g)}))] : [];
+  const paperArms = s => s.arms.map((a, i) => ({s, name: s.names[i], ev: a.source_sentence, n: a.n, nPlanned: s.protocol, dose: a.dosage}));
+  const armCols = rows => [["Arm", x => `${esc(x.name)}${ev(x.ev)}`], ["n", x => x.n == null ? "" : `${esc(x.n)}${x.nPlanned ? ' <span class="text-muted">planned</span>' : ""}${x.nEv ? ev(x.nEv) : ""}`], ["Type", x => esc(x.type || "")],
+    ["Treatment", x => [x.dose && `${esc(x.dose)}${x.doseEv ? ev(x.doseEv) : ""}`, x.planned && `<span class="text-muted">planned: ${esc(x.planned)}</span>`,
+      x.reported && `<span class="text-muted">${esc(x.reported)}</span>${x.n == null ? ev(x.nEv) : ""}`].filter(Boolean).join('<span class="text-muted"> · </span>')], ...(multi(rows) ? [["Source", x => (x.srcs || [x.s]).map((s, k) => `${tag(s)}${k && x.nEv && x.n == null && !x.reported ? ev(x.nEv) : ""}`).join(" ")]] : [])];
+  const withArms = papers.filter(s => s.arms.length);
+  let arms;
+  if (regArms.length) {
+    // The registry's arms are the trial's. One paper's arms join them, all or none: the first that
+    // reports this trial alone (not a protocol's plans, not a pooled, post hoc or secondary analysis)
+    // and whose every arm is named like exactly one registry arm (armKey). Its n comes with its own source sentence; other papers' arms are listed apart.
+    // ponytail: names only; "High Energy ESWT" is not matched to "Extracorporeal Shockwave Therapy"
+    const rows = regArms.map(r => ({...r, srcs: [registry]}));
+    const matchOf = s => {
+      const hits = s.names.map(n => { const k = armKey(n), h = rows.filter(r => armKey(r.name) === k); return k && h.length === 1 ? h[0] : null; });
+      return hits.every(Boolean) && new Set(hits).size === hits.length ? hits : null;
+    };
+    const main = withArms.find(s => !(s.protocol || s.pooled || s.postHoc || s.secondary) && s.arms.some(a => a.n != null) && matchOf(s));
+    if (main) matchOf(main).forEach((r, i) => Object.assign(r, {srcs: [registry, main], n: main.arms[i].n, nEv: main.arms[i].source_sentence,
+      reported: main.arms[i].dosage && (!r.dose || addsNumber(main.arms[i].dosage, `${r.dose} ${r.planned || ""}`)) ? `PMID ${main.pmid}: ${main.arms[i].dosage}` : null}));
+    const rest = withArms.filter(s => s !== main), restRows = rest.flatMap(paperArms);
+    arms = block(from(rows) + listTable(rows, armCols(rows), "arms"))
+      + (rest.length ? `<details class="res-block sub-block mt-3"><summary class="small fw-semibold">Arms as ${main ? (rest.length === 1 ? "another paper describes" : "other papers describe") : rest.length === 1 ? "the paper describes" : "papers describe"} them (<span class="fold-n" data-n="${restRows.length}">${restRows.length}</span>)</summary>
+        ${rest.length > 3 ? perPaper(rest, () => "Arms", s => listTable(paperArms(s), armCols([]), "arms"), s => pcount(s.arms.length, "arm"), s => [s.names])
+          : block(from(restRows) + listTable(restRows, armCols(restRows), "arms"))}</details>` : "");
+  } else {
+    const armRows = withArms.length > 3 ? [] : withArms.flatMap(paperArms);
+    arms = (armRows.length ? block(from(armRows) + listTable(armRows, armCols(armRows), "arms")) : "")
+      + (withArms.length > 3 ? perPaper(withArms, () => "Arms", s => listTable(paperArms(s), armCols([]), "arms"), s => pcount(s.arms.length, "arm"), s => [s.names]) : "");
+  }
+
+  // Eligibility: the registry's criteria are the trial's; a paper stating one the same way is
+  // tagged on it (with its own source sentence), and the rest papers state are listed apart.
+  const crit = [];
+  for (const c of [...(registry ? [registry] : []), ...papers].flatMap(s => realCriteria(s.criteria).map(c => ({...c, s, srcs: [s], evs: [c.evidence_text], key: criterionKey(c)})))) {
+    const dup = crit.find(x => x.key === c.key);
+    if (!dup) crit.push(c);
+    else if (!dup.srcs.includes(c.s)) { dup.srcs.push(c.s); dup.evs.push(c.evidence_text); }
+  }
+  const tagsOf = (c, skip = 0) => c.srcs.map((s, k) => k < skip ? "" : `${tag(s)}${k ? ev(c.evs[k]) : ""}`).join(" ").trim();
+  const regCrit = crit.filter(c => c.s === registry), paperCrit = crit.filter(c => c.s !== registry);
+  const mergedNote = list => list.some(c => c.srcs.length > 1)
+    ? '<p class="small text-muted mt-1 mb-0 note">A criterion stated the same way by several sources is listed once, with each source.</p>' : "";
+  const genes = [...new Map(srcs.flatMap(s => s.genes).map(g => [g.id, g])).values()];
+  // A criterion several papers state sits once, under the first, tagged with the others.
+  const critBy = papers.filter(s => paperCrit.some(c => c.s === s));
+  const critOf = s => { const list = paperCrit.filter(c => c.s === s); return block(criteriaLists(list, multi(list) ? c => tagsOf(c, 1) : null) || ""); };
+  const critList = list => block(from(list) + (criteriaLists(list, multi(list) ? tagsOf : null) || ""));
+  const eligibility = (regCrit.length
+      ? block((srcs.length > 1 ? fromNote(registry) : "") + criteriaLists(regCrit, c => tagsOf(c, 1)) + mergedNote(regCrit))
+        + (paperCrit.length ? `<details class="res-block sub-block mt-3"><summary class="small fw-semibold">Stated only by papers (<span class="fold-n" data-n="${paperCrit.length}">${paperCrit.length}</span>)</summary>
+          ${critBy.length > 3 ? perPaper(critBy, () => "Criteria", s => critOf(s), s => pcount(paperCrit.filter(c => c.s === s).length, "criterion", "criteria"),
+              s => [paperCrit.filter(c => c.s === s).map(c => c.text)])
+            : critList(paperCrit)}${mergedNote(paperCrit)}</details>` : "")
+      : critList(crit) + mergedNote(crit))
+    + sub("Genes required", genes.length && `<div class="gene-chips">${geneChips(genes)}</div>`);
+
+  // Results: values by arm, one table per paper. Comparisons share one table, or past a few
+  // papers sit in each paper's block so one paper reads as one block.
+  const withRes = papers.filter(s => s.metrics.some(x => x.length) || s.comparisons.length), fold = withRes.length > 3;
+  const planned = '<p class="small text-muted mb-1">This paper is a protocol: its values are the planned design, not results.</p>';
+  const cmpTable = (list, source) => capped(["Comparison", ...(source ? ["Source"] : []), "Measure", "Value"],
+    list.flatMap(s => comparisonRows(s, `g${s.pmid}-`, source ? tag(s) : "")), CAP, "comparisons");
+  const withCmp = papers.filter(s => s.comparisons.length);
+  const results = perPaper(fold ? withRes : withRes.filter(s => s.metrics.some(x => x.length)),
+      armHeading,
+      s => (t => t && (plannedValues(s) ? planned : "") + t)(armTable(s.arms, s.metrics, m => m.name, metricValue, "Measure", s.protocol)
+        + (fold && s.comparisons.length ? (s.metrics.some(x => x.length) || !s.protocol ? sub(cmpHeading([s]), cmpTable([s], false)) : cmpTable([s], false)) : "")),
+      s => [s.metrics.some(x => x.length) && distinct(s.metrics, m => m.name, "measure"), s.comparisons.length && pcount(s.comparisons.length, "comparison")].filter(Boolean).join(", "))
+    + (fold ? "" : sub(`${withCmp.length ? cmpHeading(withCmp) : "Statistical comparisons"}${
+      withCmp.length === 1 && srcs.length > 1 ? ` · ${tag(withCmp[0])}` : ""}`, withCmp.length && cmpTable(withCmp, withCmp.length > 1)));
+  const outRows = papers.flatMap(s => s.outcomes.map(o => ({o, s})));
+  const outList = rows => `<ul class="small mb-0">${rows.map(({o, s}) =>
+    `<li>${esc(o.text)}${ev(o.evidence_text)}${multi(rows) ? ` ${tag(s)}` : ""}</li>`).join("")}</ul>`;
+  const withOut = papers.filter(s => s.outcomes.length);
+  const outcomes = withOut.length > 3
+    ? perPaper(withOut, s => s.protocol ? "Objectives" : "Outcomes", s => outList(s.outcomes.map(o => ({o, s}))),
+      s => pcount(s.outcomes.length, s.protocol ? "objective" : "outcome"), s => [s.outcomes.map(o => o.text)])
+    : outRows.length ? block(from(outRows) + outList(outRows)) : "";
+  const withAes = papers.filter(s => s.aes.some(x => x.length));
+  const aes = perPaper(withAes, s => s.protocol ? "Expected adverse events" : "Adverse events",
+    s => (s.protocol ? planned : "") + aeBlock(s, `c-aes-${s.pmid}`, s.protocol), s => distinct(s.aes, e => e.event_name, "event"), s => [s.aes.flat().map(e => e.event_name)]);
+
+  // Papers: which were combined, then the linked papers that are not.
+  const unmerged = d.papers.slice(MAX_COMBINED);
+  const own = merged.filter((p, i) => !apart[i]), other = merged.filter((p, i) => elsewhere[i]), reviews = merged.filter((p, i) => review[i] && !elsewhere[i]);  // as reviewIds
+  const sourcesList = merged.length ? `${own.length ? `<section class="mb-4"><h3 class="h6 section-title">Combined here (${papers.length < own.length ? `${papers.length} of ${own.length}` : papers.length})</h3>
+    <ul class="small ps-3 mb-0">${merged.map((p, i) => { const s = papers.find(x => x.r === rs[i]);
+      return apart[i] ? "" : `<li class="mb-1">${s ? `${tag(s)}${s.info ? ` — ${esc(studyInfo(s.info))}` : ""}`
+        : `<a class="src-tag" href="${pubmedUrl(p.id)}" target="_blank" rel="noopener">PMID ${esc(pmid(p.id))}</a> — ${state[i] === "failed"
+          ? "could not be loaded; Retry is above the tabs" : "nothing could be read from it"}`}</li>`; }).join("")}</ul></section>` : ""}
+    ${other.length ? `<section class="mb-4"><h3 class="h6 section-title">Naming this trial but reporting another (${other.length})</h3>
+      <p class="small text-muted note">${other.length === 1 ? "Its summary names" : "Each one's summary names"} a different trial rather than this one, so ${other.length === 1 ? "it is" : "they are"} not combined.</p>
+      ${other.map(p => paperCard(p, false)).join("")}</section>` : ""}
+    ${reviews.length ? `<section class="mb-4"><h3 class="h6 section-title">Reviews naming this trial (${reviews.length})</h3>
+      <p class="small text-muted note">A review summarises several studies, so ${reviews.length === 1 ? "its values are" : "their values are"} not combined with this trial's results.</p>
+      ${reviews.map(p => paperCard(p, false)).join("")}</section>` : ""}
+    ${unmerged.length ? `<section class="mb-4"><h3 class="h6 section-title">More papers naming this trial (${unmerged.length})</h3>
+      <p class="small text-muted note">Only the first ${MAX_COMBINED} by PubMed ID are combined; open ${unmerged.length === 1 ? "this one" : "one"} to load what was extracted from it.</p>
+      ${cappedCards(unmerged.map(p => paperCard(p, false)), "papers")}</section>` : ""}` : "";
+  const papersTab = d.pubCount ? `${d.accounting() ? `<p class="small text-muted note">${d.accounting(apart.some(Boolean) ? "" : nFailed || unread.length ? "to be combined here" : undefined)}${!tabLost ? "" : d.pubCount === 1 ? ` ${tabLost.charAt(0).toUpperCase()}${tabLost.slice(1)}.` : ` Of these, ${tabLost}.`}</p>` : ""}${sourcesList}${d.related}` : "";
+
+  // A protocol's values are plans, so a tab holding only protocol content is named for that.
+  const allProtocol = list => list.length && list.every(s => s.protocol);
+  const tabs = [
+    ["results", allProtocol(withRes) ? (withRes.some(plans) ? "Planned design" : "Cited findings") : "Results", results],
+    ["aes", allProtocol(withAes) ? "Expected adverse events" : "Adverse events", aes],
+    ["outcomes", allProtocol(withOut) ? "Objectives and hypotheses" : "Outcomes", outcomes],
+    ["arms", "Arms", arms],
+    ["eligibility", "Eligibility", (crit.length || genes.length) && eligibility],
+    ["papers", "Papers", papersTab],
+  ].filter(([, , html]) => html);
+  const regShown = !!registry && !!(regArms.length || regCrit.length || registry.genes.length);
+  const lost = [d.reg && !regd && "the registry record could not be loaded", registry && !regShown && (regFailed.length ? "part of the registry record could not be loaded" : "nothing was extracted from the registry record"),
+    d.listLost && `${d.listLost} could not be loaded`, paperLost].filter(Boolean).join(", and ");
+  if ($("res-intro")) $("res-intro").innerHTML = d.intro(papers.length, lost, regShown, papers.some(s => s.pooled), mainUnsure, tabs.some(([k]) => k === "papers"));
+  const notes = [failed.length && `Could not load ${esc(failed.join(", "))}${regShown || papers.length ? "; what loaded is shown" : ""}.
+      <button type="button" class="btn btn-sm btn-outline-secondary ms-2 retry">Retry</button>`,
+    unread.length && `Nothing could be read for ${esc(unread.join(", "))}.`].filter(Boolean);
+  if (!tabs.length) {
+    // The intro above already says what was extracted from what.
+    box.innerHTML = `${notes.map(x => `<div class="alert alert-warning small py-2">${x}</div>`).join("")}${failed.length && (papers.length || (registry && !regFailed.length))
+      ? '<p class="small text-muted mb-0">Nothing was extracted from the sources that loaded.</p>' : ""}`;
+    $("detail").querySelector(".list-shown")?.remove();  // nothing loaded after all
+    if (retry) refocus(box.querySelector(".retry") || $("trial-title"));
+    return;
+  }
+  const active = tabs[0][0];
+  box.innerHTML = `
+    ${notes.map(x => `<div class="alert alert-warning small py-2">${x}</div>`).join("")}
+    ${`<div class="find-row mb-2" hidden><label class="visually-hidden" for="find">Find in this trial's results</label>
+      <input id="find" type="search" class="form-control form-control-sm" placeholder="Find in this trial, e.g. nausea, HbA1c week 26, age" autocomplete="off">
+      <span id="find-status" class="small text-muted" aria-live="polite"></span>
+      <button type="button" class="btn btn-link btn-sm p-0 text-nowrap load-unopened" hidden>Load and search them</button></div>`}
+    <ul class="nav nav-tabs small" role="tablist">${tabs.map(([k, label]) => `<li class="nav-item" role="presentation">
+      <button class="nav-link${k === active ? " active" : ""}" id="tab-${k}" data-bs-toggle="tab" data-bs-target="#pane-${k}" type="button" role="tab"
+        aria-controls="pane-${k}" aria-selected="${k === active}"${k === active ? "" : ' tabindex="-1"'}>${label} <span class="tab-n"></span></button></li>`).join("")}</ul>
+    <div class="tab-content pt-2">${tabs.map(([k, , html]) => `<div class="tab-pane${k === active ? " show active" : ""}" id="pane-${k}"
+      role="tabpanel" aria-labelledby="tab-${k}" tabindex="0">${html}</div>`).join("")}</div>`;
+  // Arrow keys move between tabs only once Bootstrap has an instance for them.
+  box.querySelectorAll('[data-bs-toggle="tab"]').forEach(el => window.bootstrap?.Tab.getOrCreateInstance(el));
+  // Each tab counts the items Find counts, so "k of N" never exceeds N.
+  for (const pane of box.querySelectorAll(".tab-pane")) {
+    const n = findUnits(pane).filter(countable).length, el = box.querySelector(`[aria-controls="${pane.id}"] .tab-n`);
+    el.dataset.n = n;
+    el.textContent = n ? n.toLocaleString() : "";
+  }
+  // Find shows when there is enough to look through.
+  const total = [...box.querySelectorAll(".tab-n")].reduce((t, el) => t + Number(el.dataset.n), 0);
+  box.querySelector(".find-row").hidden = !(tabs.length > 2 || total >= 15);
+  // Cards the reader had open open again (with the list they sit in), and Find waits for their
+  // bodies (cached) so it judges them by what they hold.
+  keep.open?.forEach(k => {
+    const c = box.querySelector(`details.paper[data-pmid="${CSS.escape(k)}"]`), cap = c?.closest(".capped");
+    if (!c) return;
+    c.open = true;
+    if (c.matches(".extra") && !cap.classList.contains("expanded")) {
+      const btn = cap.querySelector(":scope > .show-all");
+      cap.classList.add("expanded");
+      btn?.setAttribute("aria-expanded", "true");
+      if (btn) btn.textContent = "Show fewer";
+    }
+  });
+  const keepTab = () => keep.tab && $(keep.tab) && window.bootstrap?.Tab.getOrCreateInstance($(keep.tab)).show();
+  keepTab();
+  if (keep.q && !box.querySelector(".find-row").hidden && !$("find").value) { $("find").value = keep.q; findInTrial(keep.q, false); }
+  const reread = (keep.read || []).map(k => box.querySelector(`details.paper[data-pmid="${CSS.escape(k)}"]`)).filter(c => c && !c.open);
+  const opening = [...box.querySelectorAll("details.paper[open]")].map(c => loadPaper(c)).concat(reread.map(c => loadPaper(c, true)));
+  if (keep.q) { await Promise.all(opening); if (!box.isConnected) return; keepTab(); }
+  if ($("find")?.value.trim()) findInTrial($("find").value);
+  if (keep.tab || retry) refocus(fromList && d.listLost && $("detail").querySelector(".alert .retry") || box.querySelector(".nav-link.active"));
+  drawVisible();
+}
+document.addEventListener("shown.bs.tab", () => {
+  drawVisible();
+  if (tipFor) hideTip();
+});
+
+// Find: items (rows, list items, cards, gene chips, links) that do not contain every word are
+// hidden in every tab, and each tab says how many matched. A row is also found by the arms it
+// has a value for and by its paper; a comparison's rows go together. Words match at their start,
+// a number matches whole ("26" is not "26.9"), and "26 weeks", "26-week" and "week 26" are one.
+const UNIT = ":is(tbody > tr, ul > li, details.paper, .gene-chips > *, .capped > a)";
+const findUnits = el => [...el.querySelectorAll(UNIT)]
+  .filter(u => !u.parentElement.closest("details.paper"));
+const countable = u => !u.dataset.g || !!u.querySelector("td[rowspan]");
+// query: fold the A1c names to "a1c"; text keeps its words and gains "a1c". "<7.0%" and "< 7%" read as "<7%".
+const sameTime = (t, query = false) => t.replace(/(\d)·(\d)/g, "$1.$2").replace(/[‐-―−]/g, "-").replace(/\b(hba1c|h(a)?emoglobin a1c|(glycated|glycosylated) h(a)?emoglobin|glycoh(a)?emoglobin)\b/gi, query ? "a1c" : "$& a1c")
+  // "26wk", "12 mo", "wks 4, 8": only beside a number, so "MOS SF-36" stays
+  .replace(/(?<=\d[\s-]?)(wk|mo|yr)(s?)\b\.?|\b(wk|mo|yr)(s?)\.?(?=\s*-?\d)/gi,
+    (m, a, s1, b, s2) => ({wk: "week", mo: "month", yr: "year"})[(a || b).toLowerCase()] + (s1 || s2 || ""))
+  .replace(/(\d)\s+%/g, "$1%").replace(/>=/g, "≥").replace(/<=/g, "≤").replace(/\s*([<>≤≥=])\s*(?=[-+]?\.?\d)/g, " $1").replace(/(?<![\w.])\.(?=\d)/g, "0.").replace(/\bp(?:[- ]?values?)?\s*([<>≤≥=])(?=-?\d)/gi, "p$1")
+  // "300 mg" is "300mg" and "270 mg/dL" is "270mg/dL", one word, so "52mg" is no "week 52" beside "mg"; the text keeps the unit as a word too
+  .replace(/(?<![\w.]|[A-Za-z]-)(\d[\d.,]*)\s*((?:mg|mcg|[µμ]g|g|kg|ml|iu|units?)\b(?:\/[\p{L}\d²]+)?)/giu, query ? "$1$2" : "$1$2 $2")
+  .replace(/(^|\|\s*)((?:(?:un)?adjusted|nominal|overall|exact|corrected|raw|one-sided|two-sided|interaction)\s+)?(p(?:[- ]?values?\b[^|]*|\s+for\s+(?:trend|interaction|heterogeneity)\s*)\|\s*)([<>≤≥=])?(?=-?\.?\d)/gi, (m, c, q = "", a, op) => `${c}${q}${a}p${op || "="}`)  // a "p-value" measure's "<0.01" cell
+  // UK and US spellings read alike: anaemia, orthopaedic, faecal, caesarean, oedema, diarrhoea, tumour, hospitalisation
+  .replace(/aem/gi, "em").replace(/ae(?=[cd]|sth|sar)/gi, "e").replace(/oe(?=dem|soph|str)|(?<=rrh|pn)oe/gi, "e")
+  .replace(/(?<=tum|col|behavi|lab|od)our/gi, "or").replace(/(?<=[a-z]{2}[iy])s(?=e[ds]?\b|ing\b|ations?\b)/gi, "z")
+  // "0.20" is "0.2", "26.0" is "26"
+  .replace(/(\d)\.0+(?!\d)/g, "$1").replace(/(\.\d*?[1-9])0+(?!\d)/g, "$1")
+  // "weeks 6 and 12", "weeks 4, 8, and 12" are each of those weeks
+  .replace(/\b(week|month|day|year)s\s+(\d+(?:\s*(?:,\s*(?:and|or)?|and|or|to|through|-)\s*\d+(?![\d%]|\.\d))+)/gi, (m, u, ns) => ns.replace(/\d+/g, n => `${u}~${n}`))
+  .replace(/(?<![\d.-])(\d+(?:\.\d+)?)[\s-]*(week|month|day|year)s?\b/gi, "$2~$1")
+  .replace(/\b(week|month|day|year)s?(?:\s+|-)(\d+)/gi, "$1~$2")
+  .replace(/\b(week|month|day|year)s\b/gi, "$1");
+const inside = el => el.closest("details.paper");  // an opened related card is one item, shown whole
+// The texts a unit is found by: the whole unit, and for an arm-by-measure row also each arm's own
+// cell with its arm name, so "US-PICT 4 sessions" needs both in one arm.
+// Texts never change between keystrokes; a card's are dropped when its body is drawn.
+const textCache = new WeakMap();
+const textsOf = u => textCache.get(u) || textCache.set(u, unitTexts(u)).get(u);
+function unitTexts(u) {
+  const rows = u.dataset.g ? [...u.parentNode.querySelectorAll(`[data-g="${u.dataset.g}"]`)] : [u];
+  // A linked paper's card is found by its summary line and, once loaded, by what was extracted from it.
+  const cellText = c => [...c.childNodes].filter(n => !n.classList?.contains("arm-n")).map(n => n.textContent).join("");
+  const rowText = x => x.matches("tr") ? [...x.cells].map(cellText).join(" | ")
+    : x.matches("details.paper") ? [...x.querySelector("summary").childNodes].filter(n => !n.matches?.(".paper-counts, .find-in")).map(n => n.textContent)
+      .concat(x.querySelector(".paper-body > .study-info")?.textContent || []).join(" | ")
+    : x.textContent;
+  const text = rows.map(rowText).join(" | ");
+  // Each text also carries the source named on its own block (a folded paper, a heading, a "From" note).
+  const fold = u.closest("details.res-block"), blk = u.closest(".sub-block");
+  const card = u.parentElement?.closest("details.paper");
+  // Numbers (and timepoints' numbers: "week~26" is "week") count only within one row or arm.
+  const noNumbers = t => t.replace(/(?<![~\p{L}\p{N}.,])(?<!\p{L}-)[-+]?\d[\d.,]*%?/gu, " ").replace(/~[\d.]+/g, "");
+  const source = [card && `PMID ${card.dataset.pmid} ${noNumbers(sameTime(rowText(card)))}`, fold?.querySelector(":scope > summary .src-label")?.textContent,
+    blk?.querySelector(":scope > h4, :scope > .src-note")?.textContent].filter(Boolean).join(" ");
+  const st = x => sameTime(`${x} | ${source}`), words = x => `${noNumbers(sameTime(x))} | ${sameTime(source)}`;  // the source's numbers apply to every arm
+  // A number is found only with the row (or arm) it sits in; across rows or arms only words count.
+  if (rows.length > 1) {
+    const heading = [...rows[0].querySelectorAll("td[rowspan]")].map(c => c.textContent).join(" | ");
+    return [words(text), ...rows.map((r, k) => st(k ? `${heading} | ${rowText(r)}` : rowText(r)))];
+  }
+  const head = u.matches("tr") && u.cells[0]?.tagName === "TH" && u.closest("table").tHead?.rows[0];
+  // a pooled row of the arm-per-row table: its arms are words only, so no arm owns its figure
+  if (!head) return u.dataset.arms ? [st(text), ...u.dataset.arms.split(" | ").map(arm => `${words(text)} | ${sameTime(arm)}`)] : [st(text)];
+  // An arm-by-measure row: the measure with each arm's own cell and name ("US-PICT 4 sessions" needs
+  // both in one arm), and the measure with every arm that has a value ("ESWT US-PICT sessions").
+  const armOf = k => [...head.cells[k]?.childNodes || []].filter(n => !n.classList?.contains("text-muted")).map(n => n.textContent).join("");
+  // a cell spanning the arms ("not reported by arm") names them in the words-only text, but its figure belongs to no arm
+  let col = 1;
+  const cells = [...u.cells].slice(1).map(c => { const k = col; col += c.colSpan;
+    return [c.textContent.trim(), Array.from({length: c.colSpan}, (_, j) => armOf(k + j)).join(" | "), c.colSpan > 1]; }).filter(([t]) => t && t !== "—");
+  // "ketorolac 31.5 mg fatigue" finds the pooled row through the ketorolac arm alone, never with another arm's dose
+  return [`${st(u.cells[0].textContent)} | ${noNumbers(sameTime(cells.map(([t]) => t).join(" | ")))} | ${noNumbers(sameTime(cells.map(([, arm]) => arm).join(" | ")))}`,
+    ...cells.map(([t, arm, pooled]) => st(`${u.cells[0].textContent} | ${t} | ${pooled ? "" : arm}`)),
+    ...cells.filter(([, , pooled]) => pooled).flatMap(([, arm]) => arm.split(" | ").map(a => `${words(u.cells[0].textContent)} | ${sameTime(a)}`))];
+}
+function findInTrial(q, reopen = true) {  // reopen: open folded blocks with a match (not when a card loads)
+  const box = $("combined");
+  if (!box) return;
+  if (tipFor) hideTip();
+  const words = sameTime(q, true).toLowerCase().split(/\s+/).filter(Boolean).map(w => new RegExp(`${/^[-+]?\p{N}/u.test(w) ? "(?<![\\p{L}\\p{N}.,])(?<!(?<![\\p{L}\\p{N}])-)" : /^\p{L}/u.test(w) ? "(^|[^\\p{L}\\p{N}])" : ""}${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}${
+    /\d$/.test(w) ? "(?![\\p{N}]|[.,]\\p{N})" : /\d[\p{L}µμ]+(?:\/[\p{L}\d²]+)?$/u.test(w) ? "(?![\\/\\p{L}])" : ""}`, "iu"));
+  const match = text => words.every(w => w.test(text));
+  box.classList.toggle("finding", words.length > 0);
+  let total = 0, where = 0, first = null;
+  for (const pane of box.querySelectorAll(".tab-pane")) {
+    let hits = 0;
+    const shown = [];
+    for (const u of findUnits(pane)) {
+      let hit = textsOf(u).some(match);
+      if (u.matches('details.paper[data-state="done"]')) {
+        // A read card is found by its own rows: it stays as it is (open or closed), says how many
+        // rows match, and shows only those (and its sections that have one) when open.
+        // A card matching by its summary line shows whole, still saying how many rows match.
+        const rows = [...u.querySelectorAll(".paper-body :is(tbody > tr, ul > li, .gene-chips > *)")];
+        // Found by its summary: a row must hold the words the summary lacks (all of them, if it lacks none).
+        const own = textsOf(u).join(" "), need = words.filter(w => !w.test(own));
+        const hitRows = !words.length ? [] : !hit ? rows.filter(r => textsOf(r).some(match))
+          : need.length ? rows.filter(r => textsOf(r).some(t => need.every(w => w.test(t)))) : rows.filter(r => words.every(w => w.test(sameTime(r.textContent))));
+        const narrow = !hit && hitRows.length > 0, k = narrow || hitRows.length < rows.length ? hitRows.filter(countable).length : 0;
+        for (const r of rows) { r.classList.toggle("miss", narrow && !hitRows.includes(r)); r.classList.toggle("find-hit", !narrow && k > 0 && hitRows.includes(r)); }
+        for (const b of u.querySelectorAll(".paper-body .sub-block")) b.classList.toggle("miss", narrow && k > 0 && !b.querySelector(":is(tbody > tr, ul > li, .gene-chips > *):not(.miss)"));
+        u.classList.toggle("filtered", narrow);
+        const note = u.querySelector(":scope > summary .find-in");
+        if (note) note.textContent = k ? ` · ${k} ${k > 1 ? "rows match" : "row matches"}` : "";
+        hit ||= k > 0;
+      }
+      u.classList.toggle("miss", !hit && !["failed", "loading"].includes(u.dataset.state));
+      if (!u.classList.contains("miss")) shown.push(u);
+      if (hit && countable(u)) hits++;
+    }
+    // Tables, lists and blocks left with nothing matching go too; folded blocks with a match open.
+    const any = el => shown.some(u => el.contains(u));
+    for (const t of pane.querySelectorAll("table")) if (!inside(t)) (t.closest(".table-responsive") || t).classList.toggle("miss", words.length > 0 && !any(t));
+    for (const h of pane.querySelectorAll(".crit-head")) {
+      const k = h.nextElementSibling.querySelectorAll("li:not(.miss)").length;
+      h.parentElement.classList.toggle("miss", words.length > 0 && !k);
+      h.textContent = `${h.dataset.label} (${words.length ? `${k} of ${h.dataset.n}` : h.dataset.n})`;
+    }
+    for (const block of pane.querySelectorAll(".sub-block, section")) {
+      if (inside(block)) continue;
+      const hit = any(block);
+      block.classList.toggle("miss", words.length > 0 && !hit);
+      const fn = block.querySelector(":scope > summary .fold-n");
+      if (fn) {
+        const k = findUnits(block).filter(u => countable(u) && !u.classList.contains("miss")).length;
+        fn.textContent = !words.length ? fn.dataset.n || fn.dataset.label : fn.dataset.n ? `${k} of ${fn.dataset.n}` : pcount(k, "match", "matches");
+      }
+      if (!block.matches("details.res-block")) continue;
+      if (reopen && words.length && hit && !block.open) { block.open = true; block.dataset.findOpened = ""; }
+      if (!words.length && "findOpened" in block.dataset) { block.open = false; delete block.dataset.findOpened; }
+    }
+    const n = box.querySelector(`[aria-controls="${pane.id}"] .tab-n`), all = Number(n.dataset.n);
+    n.textContent = !all ? "" : words.length ? `${hits.toLocaleString()} of ${all.toLocaleString()}` : all.toLocaleString();
+    n.parentElement.classList.toggle("no-hits", words.length > 0 && !hits);
+    total += hits; where += hits > 0;
+    if (hits && !first) first = pane;
+  }
+  // The open tab has no matches: show the first that does.
+  const open = box.querySelector(".tab-pane.active");
+  if (words.length && first && !findUnits(open).some(u => !u.classList.contains("miss") && u.dataset.state !== "failed"))
+    window.bootstrap?.Tab.getOrCreateInstance(box.querySelector(`[aria-controls="${first.id}"]`)).show();
+  // A paper card not yet loaded is searched by its summary line only; say so.
+  const unopened = box.querySelectorAll('details.paper:not([data-state="done"]):not([data-state="failed"])').length,
+    failed = box.querySelectorAll('details.paper[data-state="failed"]').length;
+  $("find-status").textContent = words.length ? `${total ? `${pcount(total, "match", "matches")} in ${pcount(where, "tab")}` : "No matches"}${
+    unopened ? ` (${pcount(unopened, "paper")} not yet loaded, searched by summary line only)` : ""}${
+    failed ? ` (${pcount(failed, "paper")} could not be loaded)` : ""}` : "";
+  syncLoadButton(box, words.length > 0);
+  drawVisible();
+}
+// "Load and search them" offers cards not yet started, else Retry for failed ones.
+function syncLoadButton(box, finding = !!$("find")?.value.trim()) {
+  const load = box.querySelector(".load-unopened");
+  if (!load) return;
+  const unstarted = box.querySelectorAll("details.paper:not([data-state])").length,
+    failed = box.querySelectorAll('details.paper[data-state="failed"]').length;
+  load.hidden = !(finding && (unstarted || failed || load.hasAttribute("aria-disabled")));
+  if (!load.hasAttribute("aria-disabled")) load.textContent = unstarted ? "Load and search them" : `Retry ${failed > 1 ? "them" : "it"}`;
+}
+let findTimer;
+document.addEventListener("input", e => {
+  if (e.target.id !== "find") return;
+  clearTimeout(findTimer);
+  findTimer = setTimeout(() => e.target.isConnected && findInTrial(e.target.value), 150);
+});
+// Reads every paper card not yet read, a few at a time, re-running Find (which counts matching rows)
+// after each batch; stops if the reader leaves the trial.
+async function loadUnopened(btn) {
+  if (btn.hasAttribute("aria-disabled")) return;  // aria-disabled, not disabled: focus stays on it
+  const hash = location.hash, going = () => btn.isConnected && location.hash === hash && $("find").value.trim();
+  const cards = [...$("combined").querySelectorAll('details.paper:not([data-state="done"]):not([data-state="loading"])')];
+  btn.setAttribute("aria-disabled", "true");
+  for (let i = 0; i < cards.length && going(); i += 4) {
+    btn.textContent = `Loading ${Math.min(i + 4, cards.length)} of ${cards.length}…`;
+    await Promise.all(cards.slice(i, i + 4).map(c => loadPaper(c, true)));
+    if (going()) findInTrial($("find").value, false);
+  }
+  btn.removeAttribute("aria-disabled");
+  if (btn.isConnected) findInTrial($("find").value, false);  // sets the button's label again
+}
+
+// ---------- charts ----------
+
+const CHARTS = typeof Chart !== "undefined";
+const PALETTE = ["#0d6efd", "#20c997", "#fd7e14", "#6f42c1", "#dc3545", "#ffc107", "#0dcaf0",
+  "#198754", "#d63384", "#6c757d", "#6610f2", "#adb5bd", "#495057"];
+const charts = {};             // canvas id -> overview Chart; redrawn in place as filters change
+let trialCharts = [];          // charts on the trial page; dropped when it goes away
+const statsCache = new Map();  // filters without sort and page -> trial_stats answer
+let focusTile = null;          // the stat tile last pressed, refocused after the redraw
+const short = (s, n = 30) => (s = String(s ?? "")).length > n ? s.slice(0, n - 1) + "…" : s;
+// A label cut to n characters. One whose cut matches another's keeps its first words and, after "…", the words from
+// where the two part: "ORAL Sync: …10 mg BID" and "ORAL Sequel: …10 mg BID", "Infective …CF (serious adverse event)".
+function apart(s, all, n = 30) {
+  s = String(s);
+  // names that part in more than one place ("IFA … 3 doses", "PRNT … 3 doses") show more of the name, then all of it
+  const others = all.map(String).filter(o => o !== s), ways = [x => apartOnce(x, all, n), x => short(x, 2 * n)];
+  for (const way of ways) if (!others.some(o => way(o) === way(s))) return way(s);
+  return s;
+}
+function apartOnce(s, all, n) {
+  const cut = short(s, n), p = Math.max(0, ...all.map(String).filter(o => o !== s && short(o, n) === cut)
+    .map(o => { let i = 0; while (i < s.length && s[i] === o[i]) i++; return i; }));
+  if (!p) return cut;
+  const tail = s.slice(s.lastIndexOf(" ", p - 1) + 1), room = n - 2 - tail.length;
+  if (room < 4) return "…" + short(tail, n - 1);
+  const head = s.slice(0, room);
+  return (head.slice(0, head.lastIndexOf(" ") + 1) || head).trimEnd() + " …" + tail;
+}
+const pct = (n, total) => !total ? "0%" : n && n / total < .01 ? "<1%" : `${Math.round(n / total * 100)}%`;
+const fade = (color, off) => off ? color + "40" : color;  // the values a filter excludes
+if (CHARTS) Object.assign(Chart.defaults.font, {family: getComputedStyle(document.body).fontFamily, size: 11});
+
+// One config for every chart: counts in the tooltip (with a share for pies), long
+// labels cut on the axis, and pick(index) run when a bar or slice is clicked.
+function barConfig({type = "bar", labels, values, colors, datasets, horizontal = false, legend, pick}) {
+  const pie = type === "pie" || type === "doughnut";
+  const value = horizontal ? "x" : "y", category = horizontal ? "y" : "x";
+  return {type, pick, data: {labels, datasets: datasets ||
+      [{data: values, backgroundColor: colors || PALETTE[0], borderWidth: pie ? 1 : 0, maxBarThickness: 36}]},
+    options: {responsive: true, maintainAspectRatio: false, animation: {duration: 300},
+      indexAxis: horizontal ? "y" : "x",
+      plugins: {
+        legend: {display: legend ?? pie, position: pie ? "right" : "bottom", labels: {boxWidth: 10,
+          // Pies list slices, bars list datasets: each type's own labels, cut short.
+          generateLabels: chart => (Chart.overrides[type]?.plugins?.legend?.labels?.generateLabels ||
+            Chart.defaults.plugins.legend.labels.generateLabels)(chart).map((l, k, all) => ({...l,
+            text: apart(l.text, all.map(o => o.text), 24)}))}},
+        tooltip: {callbacks: {label: ctx => {
+          const n = ctx.raw ?? 0, all = ctx.dataset.data.reduce((a, b) => a + (b || 0), 0);
+          return pie ? `${ctx.label}: ${n.toLocaleString()} (${pct(n, all)})`
+            : `${ctx.dataset.label ? ctx.dataset.label + ": " : ""}${n.toLocaleString()}`;
+        }}}},
+      scales: pie ? {} : {
+        [value]: {beginAtZero: true, ticks: {precision: 0}},
+        [category]: {grid: {display: false}, ticks: {autoSkip: !horizontal,
+          callback(v) { return apart(this.getLabelForValue(v), this.chart.data.labels); }}}},
+      onClick: (e, els, chart) => { if (els.length && chart.$pick) chart.$pick(els[0].index); },
+      onHover: (e, els, chart) => { e.native.target.style.cursor = els.length && chart.$pick ? "pointer" : ""; }}};
+}
+
+// Screen readers get the numbers the chart draws; the same filters are in the sidebar.
+function describe(canvas, title, cfg) {
+  const {labels, datasets} = cfg.data;
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", `${title}: ` + (datasets.length === 1 ? labels.slice(0, 20)
+    .map((l, i) => `${l} ${(datasets[0].data[i] ?? 0).toLocaleString()}`).join(", ") : `${labels.length} rows`));
+}
+
+function overviewChart(id, title, {pick, ...cfg}) {
+  const canvas = $(id), old = charts[id];
+  describe(canvas, title, cfg);
+  if (old && old.config.type === cfg.type) {  // update in place, so bars move to their new size
+    old.data.labels = cfg.data.labels;
+    Object.assign(old.data.datasets[0], cfg.data.datasets[0]);
+    old.$pick = pick;
+    old.update();
+    return;
+  }
+  old?.destroy();
+  charts[id] = Object.assign(new Chart(canvas, cfg), {$pick: pick});
+}
+
+function trialChart(id, title, {pick, ...cfg}) {
+  const canvas = $(id);
+  describe(canvas, title, cfg);
+  trialCharts.push(Object.assign(new Chart(canvas, cfg), {$pick: pick}));
+}
+
+// Phase, status and study type come with the list; a click toggles that filter.
+function drawFacetCharts(facets, params) {
+  for (const [key, type, fmt, title] of [["phase", "bar", phaseName, "Phase"],
+      ["status", "doughnut", human, "Status"], ["study_type", "pie", human, "Study type"]]) {
+    const rows = facets[key], on = params[key];
+    overviewChart(`c-${key}`, title, barConfig({type,
+      labels: rows.map(([v]) => v == null ? "Unknown" : fmt(v)), values: rows.map(([, n]) => n),
+      colors: rows.map(([v], i) => v == null ? "#ced4da" :
+        fade(type === "bar" ? PALETTE[0] : PALETTE[i % PALETTE.length], on != null && String(v) !== String(on))),
+      pick: i => {
+        const v = rows[i][0];
+        if (v != null) setFilter({[key]: String(v) === String(params[key]) ? "" : v});
+      }}));
+  }
+}
+
+const statsKey = params => listHash({...params, sort: "", skip: ""});
+async function renderStats(params, token) {
+  const key = statsKey(params);
+  let s = statsCache.get(key);
+  $("stats-error").innerHTML = "";
+  if (!s) {
+    $("overview").classList.add("loading");
+    try {
+      s = await api("trials/stats", {...params, sort: "", skip: ""});
+    } catch (e) {
+      if (token !== nav) return;
+      $("overview").classList.remove("loading");
+      $("stats-error").innerHTML = alertBox(e.message);
+      return;
+    }
+    statsCache.set(key, s);
+    if (statsCache.size > LIST_CACHE) statsCache.delete(statsCache.keys().next().value);
+    if (token !== nav) return;
+  }
+  $("overview").classList.remove("loading");
+  drawStats(s, params);
+}
+
+function drawStats(s, params) {
+  const tile = (key, label, n) => {
+    const on = params[key] === "true";
+    return `<button type="button" class="stat-tile btn btn-sm ${on ? "btn-primary" : "btn-outline-secondary"} text-start"
+      data-tile="${key}" aria-pressed="${on}" title="${on ? "Remove this filter" : "Show only these trials"}">
+      <span class="d-block fw-semibold">${n.toLocaleString()} <span class="fw-normal">(${pct(n, s.total)})</span></span>
+      <span class="d-block small">${label}</span></button>`;
+  };
+  $("tiles").innerHTML = `<div class="stat-tile border rounded px-2 py-1"><span class="d-block fw-semibold">${s.total.toLocaleString()}</span>
+      <span class="d-block small text-muted">trials</span></div>` +
+    tile("randomized", "randomized", s.randomized) + tile("has_paper_result", "with a results paper", s.has_paper_result) +
+    tile("significant", "with a comparison at p &lt; 0.05", s.significant);
+  if (focusTile && document.activeElement === document.body)
+    $("tiles").querySelector(`[data-tile="${focusTile}"]`)?.focus();
+  focusTile = null;
+
+  // A few registry years are typos (2099); the axis covers the years of the middle 99% of
+  // trials, with every year in between so gaps show.
+  const ys = s.start_years, dated = ys.reduce((a, [, n]) => a + n, 0), cut = dated * .005;
+  let lo = 0, hi = ys.length - 1, low = 0, high = 0;
+  while (lo < hi && low + ys[lo][1] <= cut) low += ys[lo++][1];
+  while (hi > lo && high + ys[hi][1] <= cut) high += ys[hi--][1];
+  const byYear = Object.fromEntries(ys), years = [];
+  if (ys.length) for (let y = ys[lo][0]; y <= ys[hi][0]; y++) years.push(y);
+  const sel = params.start_year_min && params.start_year_min === params.start_year_max ? +params.start_year_min : null;
+  const now = new Date().getFullYear();
+  overviewChart("c-years", "Trials by start year", barConfig({
+    labels: years.map(String), values: years.map(y => byYear[y] || 0),
+    colors: years.map(y => fade(y > now ? PALETTE[6] : PALETTE[0], sel != null && y !== sel)),
+    pick: i => setFilter(years[i] === sel ? {start_year_min: "", start_year_max: ""}
+      : {start_year_min: String(years[i]), start_year_max: String(years[i])})}));
+  $("years-note").textContent = [
+    years.some(y => y > now) ? "Lighter bars: anticipated starts." : "",
+    low + high ? `${(low + high).toLocaleString()} trials start outside ${years[0]}–${years[years.length - 1]}.` : "",
+    s.no_start_year ? `${s.no_start_year.toLocaleString()} have no start year.` : "",
+    "Click a year to show only that year."].filter(Boolean).join(" ");
+
+  overviewChart("c-countries", "Countries with the most trials", barConfig({horizontal: true,
+    labels: s.countries.map(([c]) => c), values: s.countries.map(([, n]) => n),
+    colors: s.countries.map(([c]) => fade(PALETTE[1], params.country && c !== params.country)),
+    pick: i => setFilter({country: s.countries[i][0] === params.country ? "" : s.countries[i][0]})}));
+  for (const [kind, id, title, color] of [["condition", "c-conditions", "Most studied conditions", PALETTE[2]],
+      ["drug", "c-drugs", "Most tested drugs", PALETTE[3]]]) {
+    const rows = s[`${kind}s`];
+    overviewChart(id, title, barConfig({horizontal: true,
+      labels: rows.map(e => e.name || e.id), values: rows.map(e => e.n),
+      colors: rows.map(e => fade(color, params[kind] && e.id !== params[kind])),
+      pick: i => {
+        const e = rows[i];
+        names[e.id] = e.name || e.id;
+        setFilter({[kind]: e.id === params[kind] ? "" : e.id});
+      }}));
+  }
+}
+
+// Adverse events with an exact number, in the unit most of them use: the 12 largest, one bar
+// per arm. A bound (≥2%), prose, or a number that disagrees with its text stays in the table, as
+// does an event an arm reports more than once (at two time points, say).
+// "12", "3.5%", "1,204": a comma only as a thousands separator, so "1,5" is not 15.
+const EXACT = /^(\d{1,3}(,\d{3})+|\d+)(\.\d+)?\s*%?$/;
+// A percent is of participants unless the wording tied to it counts eyes or events: first the words right after the
+// value ("1.8% of eyes", "97% of adverse events"), then its own clause, where naming patients wins ("dry eye in 3% of
+// patients"), so "Most of the 784 events were mild (56.9%)" is events but "22.8%, most of the events were mild" is not.
+// A share of doses, sessions or other counts is its own unit, off a chart of participants, when the wording ties the
+// value to it: "91.2% and 9.3% of doses", "743 infusions (0.8%)", "per dose incidence", "21 of 73 cycles".
+// "after all primary doses", "in cycles 1 and 2" and "the first course of infusions" do not.
+// "22.0% of women reported adverse events" is of women: the words before "events" are no people; "23 (47.9%) and 1 (2.1%) of adverse events and serious
+// adverse events" names two kinds of event, not what the percents are of
+const PEOPLE_WORDS = String.raw`patients?|participants?|subjects?|people|persons|women|men|girls|boys|infants|adults|volunteers|children|individuals`,
+  NOT_PEOPLE = String.raw`(?!(?:them|those|${PEOPLE_WORDS}|[\w-]*(?:receivers|recipients))\b)`;
+// "operations" and "implants" name a denominator only straight after the value ("2.4% of operations"), never one a
+// neighbour in the sentence has ("1 death (1%), … 7 operations (7%)")
+const COUNT = "doses|sessions|infusions|injections|vaccinations|cycles|procedures|visits|administrations|lesions",
+  OWN_COUNT = `${COUNT}|operations|implants`,
+  OWN_DENOMINATOR = new RegExp(`^\\s*%?\\)?(?:,?\\s*(?:and|or)?\\s*(?:\\d[\\d,]*\\s*\\(\\s*)?\\d[\\d,]*(?:\\.\\d+)?\\s*%\\)?)*(?:\\s*\\([^)]*\\))?\\s*(?:(?:of|in|among)\\s+(?:the\\s+|all\\s+|these\\s+)?(?:${NOT_PEOPLE}[\\w-]+\\s+){0,2}?`
+    + `(patients?|participants?|subjects?|eyes?|(?:adverse\\s+)?events(?!\\s+and\\s+(?:[\\w-]+\\s+){0,3}events))|(patients?|participants?|subjects?|eyes?)|(?:[\\w.-]*[\\d.-][\\w.-]*\\s+|(?:placebo|vaccine|active)\\s+){0,2}?(${OWN_COUNT})|(?:of|among)\\s+(?:the\\s+|all\\s+|these\\s+)?(?:[\\w-]+\\s+){0,2}?(${OWN_COUNT}))\\b`, "i"),
+  COUNT_BEFORE = new RegExp(`(?<![≥>]\\s?|\\b(?:receiving|received|given|with|on|all|completed?|achieved?|least|vs\.?|versus)\\s)\\b(?:\\d[\\d,]*|${Object.keys(NUMBER_WORDS).join("|")})\\s+(?:[\\w-]+\\s+)?(${OWN_COUNT})\\s*\\(\\s*$`, "i"),
+  PER_COUNT = /\b(?:per[- ](dose|infusion|injection|session|vaccination|cycle)s?\s+(?:incidences?|rates?|basis|analys[ie]s)|(?:incidences?|rates?)\s+per\s+(dose|infusion|injection|session|vaccination|cycle))\b/i,
+  COUNTS = new RegExp(`%\\)?(?:\\s*\\([^)]*\\))?\\s+of\\s+(?:the\\s+|all\\s+)?(?:[\\w-]+\\s+){0,2}?(${COUNT})\\b|\\b\\d[\\d,]*\\s+(?:of\\s+(?:the\\s+)?\\d[\\d,]*\\s+)?(?:[\\w-]+\\s+)?(${COUNT})\\s*\\(|\\b\\d[\\d,]*\\s+of\\s+(?:the\\s+)?\\d[\\d,]*\\s+(?:[\\w-]+\\s+)?(${COUNT})\\b`, "i"),
+  // what comes before a count's "(x%)": "191 (", "13/73 (", "17 of 819 (", "Sixty-two ("; not "the first (" or "high ("
+  NUMERATOR = /(?:\b\d[\d,]*(?:\s*\/\s*\d[\d,]*|\s+(?:out\s+)?of\s+\d[\d,]*)?|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:-\w+)?))\s*[(\[]\s*$/i,
+  // "30% and 86% of which occurred": a share of what came before; "5 (3.5%) of which" and "18.6% of which 13% had" are of everyone
+  OF_WHICH = /^\s*%(?:,?\s*(?:and|or)?\s*\d[\d,]*(?:\.\d+)?\s*%)*\s+of\s+which\s+(?:were|was|occurred|developed|had|required|resulted|led)\b/i,
+  // between a value and a later "of the events": only numbers, brackets and "and", "or", "vs", "of N"
+  ONLY_NUMBERS = /^[\s\d.,%()[\]\/]*(?:(?:and|or|vs\.?|of)\b[\s\d.,%()[\]\/]*)*$/i,
+  PEOPLE = new RegExp(String.raw`\b(?:${PEOPLE_WORDS})\b`, "i"),
+  EYES = /\b(?:of|in|among)\s+(?:the\s+|all\s+|both\s+)?(?:\d[\d,]*\s+)?(?:[a-z-]+\s+){0,2}eyes\b|\b\d[\d,]*\s+(?:[a-z-]+\s+)?eyes\b|\bper\s+eye\b/i,
+  EVENTS = /%\)?(?:\s*\([^)]*\))?\s+of\s+(?:all\s+|the\s+)?(?:[\w-]+\s+){0,2}?events\b(?!\s+and\s+(?:[\w-]+\s+){0,3}events)/i,
+  EVENTS_BEFORE = /\b(?:most|\d[\d,]*)\s+of\s+the\s+(?:\d[\d,]*\s+)?(?:adverse\s+)?events\s+were\b/i;
+// One figure copied into every arm: the same value from the same sentence, which gives the number once
+// ("34.4% (22/64) of reported events were nausea"). "10% vs 10%", "100% for both vaccine dosages", "72% in each
+// group" and "1.4% (4/290 and 2/142)" give each arm its own; the words must be the value's own, between it and the
+// numbers beside it: "44 of 603 (7.3%) …, 22 in each treatment group" says each group's count, not its rate.
+const PER_ARM = /\b(?:each|both|either|all\s+(?:the\s+)?(?:three|four|five|\d)|every)\s+(?:[\w-]+\s+){0,6}?(?:groups?|arms?|cohorts?|dos(?:es|ages?)|regimens?|treatments?|vaccines?|formulations?|products?|schedules?)\b|\b(?:for|in)\s+both\b(?=\s*(?:[).,;:]|$))|\bper\s+(?:[\w-]+\s+)?(?:group|arm)\b|\bin\s+(?:the\s+)?[\w-]+\s+and\s+(?:the\s+)?[\w-]+\s+(?:groups|arms)\b|\bgroups?\s+\w+\s+and\s+\w+\b|\bin\s+each\b(?=\s*(?:[;,.)]|$))/i;
+const SIBLING = /^\s*%\s*[)\]]\s*[,;]\s*(?:and\s+)?[A-Za-z][\w /-]*?\s*[(\[]\s*$/;
+function pooledNames(perArm, nameOf) {
+  if (perArm.length < 2) return new Set();
+  return new Set([...new Set(perArm.flat().map(nameOf))].filter(r => {
+    const xs = perArm.map(a => a.filter(x => nameOf(x) === r)), [x0] = xs[0] || [], n = String(x0?.value_text || "").replace(/(\d)·(\d)/g, "$1.$2").match(/\d[\d,]*(?:\.\d+)?/)?.[0];
+    if (!n || !x0.source_sentence || !xs.every(x => x.length === 1 && x[0].value_text === x0.value_text && x[0].unit === x0.unit && x[0].source_sentence === x0.source_sentence)) return false;
+    const t = x0.source_sentence.replace(/(\d)·(\d)/g, "$1.$2"), at = [...t.matchAll(new RegExp(`(?<![\\w.,])${n.replace(/[.,]/g, "\\$&")}(?![\\d]|[.,]\\d)`, "g"))];
+    // "Overall, … (0/239, 0%, 95% CI 0%-1.6%)": a sentence that opens on the whole study and never names the groups
+    // … unless it gives the figure group by group: "22 (24%) in the control group and … 22 (24%) in the BIS group",
+    // "(NOAC, n = 3; DAPT, n = 3)", "three patients in the HES group … three patients in the NaCl group"
+    const word = Object.keys(NUMBER_WORDS).find(w => NUMBER_WORDS[w] === +n);
+    const copies = at.length + (word ? (t.match(new RegExp(`\\b${word}\\b`, "gi")) || []).length : 0);
+    if (/^\s*overall\b/i.test(t) && !PER_ARM.test(t) && (copies < 2 || (t.match(/\bin\s+the\s+(?:[\w\/+-]+\s+){1,3}?(?:groups?|arms?|cohorts?)\b/gi) || []).length < 2)
+      && !at.slice(1).some((m, k) => /\b(?:groups?|arms?|cohorts?)\b|[;,]\s*[A-Z][\w\/-]*,?\s*n\s*=/.test(t.slice(at[k].index, m.index)))) return true;
+    if (!at.length) return false;
+    // "reported by 9.2% of all participants": the value names the whole study as its denominator
+    if (at.length === 1 && /^\s*%?\s*(?:of|among)\s+all\s+(?:the\s+)?(?:participants|patients|subjects)\b/i.test(t.slice(at[0].index + n.length))) return true;
+    // a figure its siblings share, "fatigue (18%), anemia (18%), and dyspnea (18%)": one list, no contrast between the copies
+    if (at.length > 1) { const gaps = at.slice(1).map((m, k) => t.slice(at[k].index + n.length, m.index));
+      return /%/.test(x0.value_text) && t.toLowerCase().split(String(r).toLowerCase()).length < 3 && !PER_ARM.test(t)
+        && gaps.some(g => SIBLING.test(g)) && !gaps.some(g => /\b(?:vs\.?|versus|compared|respectively)\b|\//i.test(g)); }
+    // after the value: past its own "/32" or "of 15", out of a bracket it sits in ("17 (15.9%; 95% CI 9.5–24.2) … in each
+    // group"), past bracketed asides and a list of its siblings: "1.0% (1/102) of … in the DT and NT groups", "10% and 40% … in both groups"
+    const i = at[0].index, before = t.slice(0, i), depth = (before.match(/\(/g) || []).length - (before.match(/\)/g) || []).length;
+    let after = t.slice(i + n.length).replace(/^\s*(?:\/\s*\d[\d,]*|(?:out\s+)?of\s+(?:the\s+)?\d[\d,]*)/, "");
+    // a ratio or difference is between arms by its nature, whatever words sit beside it
+    if (RATIO.test(x0.unit || "")) return true;
+    // its own bracket right after it, any "(16.7%)"-led aside, and a list of its siblings; a percent's siblings are percents,
+    // so "4 cases (10.53%), 2 each in the PFD and control groups" stops at the count. "(2; 0.3%)" is a sibling's count and stays
+    const pc = /%/.test(x0.value_text), tidy = s => s.replace(/^\s*%?\s*(?:\([^)]*\)|\[[^\]]*\])?/, "").replace(/[([]\s*\d[\d.,]*\s*%[^)\]]*[)\]]/g, "")
+      .replace(pc ? /^\s*%?(?:\s*(?:,|and|or|vs\.?)\s*\d[\d.,]*\s*%)*/ : /^\s*%?(?:\s*(?:,|and|or|vs\.?)\s*\d[\d.,]*\s*%?)*/, "");
+    let inner = "", contrast = false;
+    for (let k = 0; k < depth; k++) after = after.replace(/^((?:[^()]|\([^()]*\))*)\)/, (_, s) => (contrast ||= /\b(?:vs\.?|versus)\s/i.test(s), inner += ` ${tidy(s).replace(/\d[^]*$/, "")})`, ""));
+    // "cardiac death (2% vs. 1%) … similar in both arms": a contrast inside its bracket ends the window there
+    after = contrast ? "" : tidy(after);
+    // a clause led by "For both vaccine dosages, …" or "In each group, …" scopes every number in it, unless the value is a range;
+    // "In all, 20 eyes" is a total, so the head must name the groups
+    const head = before.replace(/^[^]*(?:;|\.\s)/, "").replace(/\d[^]*$/, ""), range = /\d\s*(?:[-–]|to)\s*\d/.test(x0.value_text);
+    if (!range && /^\s*(?:for|in)\s/i.test(head) && PER_ARM.test(head)) return false;
+    const tail = after.replace(/\d[^]*$/, ""), own = `${before.replace(/^[^]*\d/, "")}${inner} ${tail} ${x0.value_text}`;
+    // "… had comparable incidences in both arms" says the event occurred in each, not that this figure is each arm's; the
+    // value's own words before that ("17.5% of each group had headaches, and … similar in both groups") still count.
+    // "9.2% of all participants" is the whole study's figure
+    const sim = tail.search(/\b(?:similar(?:ly)?|comparabl[ey]|distributed)\s+(?:[\w-]+\s+){0,3}?(?:in|between|among|across)\s+(?:both|each|all|the)\b|\b(?:of|among)\s+all\s+(?:the\s+)?(?:participants|patients|subjects)\b/i);
+    const mine = sim < 0 ? own : `${before.replace(/^[^]*\d/, "")}${inner} ${tail.slice(0, sim)} ${x0.value_text}`;
+    return !PER_ARM.test(mine) && new Set([...t.matchAll(/\b\d[\d,]*\s*\/\s*(\d[\d,]*)/g)].map(m => m[1])).size < 2;
+  }));
+}
+// "loss was 30%+/-20%": a mean with its spread, no share of anything
+const spread = e => { const n = String(e.value_text || "").match(/\d[\d,]*(?:\.\d+)?/)?.[0];
+  const all = n ? [...(e.source_sentence || "").matchAll(new RegExp(`(?<![\\w.,])${n.replace(/[.,]/g, "\\$&")}(?!\\d|[.,]\\d)(\\s*%?\\s*(?:±|\\+\\s*\\/\\s*-))?`, "g"))] : [];
+  return all.length > 0 && all.every(m => m[1]); };  // every time the number appears, it has a spread
+// "9.7% of the SCs", "87.7% of AEs": an abbreviation named straight after the value is its own denominator,
+// unless it names people ("SOTRs", "HCWs")
+// ponytail: fixed list of people abbreviations; extraction should carry the denominator
+const ABBR = /^\s*%\)?\s+of\s+(?:the\s+)?(?!(?:[A-Z]*TRs|HCWs|PWIDs|PL?WHs|MSMs)\b)([A-Z]{2,}s)\b/;
+// "" when the sentence does not settle it
+function denominator(e) {
+  const dot = x => String(x || "").replace(/(\d)·(\d)/g, "$1.$2"), t = dot(e.source_sentence), n = dot(e.value_text).match(/\d[\d,]*(?:\.\d+)?/)?.[0];
+  if (!n) return "participants";
+  // the whole number: "5.4" is not in "15.4" or "5.45"
+  const at = new RegExp(`(?<![\\w.,\\/])${n.replace(/[.,]/g, "\\$&")}(?!\\d|[.,]\\d)`), m = t.match(at);
+  const after = m ? t.slice(m.index + n.length) : "", own = after.match(OWN_DENOMINATOR);
+  // "3.7% of AEs led to …, and 3.7% were serious AEs": a copy of the number that starts its own statement leaves the
+  // denominator its first copy names in doubt
+  const named = (after.match(ABBR)?.[1] || after.match(OWN_DENOMINATOR)?.slice(1).find(Boolean) || "").toLowerCase();
+  if (named && !/^(?:patients?|participants?|subjects?)$/.test(named)
+    && [...t.matchAll(new RegExp(`${at.source}\\s*%\\s+(?:were|was)\\b`, "g"))].some(c => c.index !== m.index)) return "";
+  if (OF_WHICH.test(after)) return "events";
+  // a count named straight after "(x%)" needs its numerator: "191 (58%) vaccinations", not "the second (35.2%) injections"
+  if (own && !(own[3] && !NUMERATOR.test(t.slice(0, m.index)))) {
+    const w = (own[1] || own[2] || own[3] || own[4]).toLowerCase().replace(/^adverse\s+/, "").replace(/s?$/, "s");
+    return /^(patients|participants|subjects)$/.test(w) ? "participants" : w;
+  }
+  const abbr = after.match(ABBR);
+  if (abbr) return /^(?:TE|TR|S)?AEs$|^AD[ER]s$/.test(abbr[1]) ? "events" : abbr[1];
+  // "86% of SAEs in the X arm vs. 92% in the placebo arm", "87.7% of AEs were mild; 11.6% were moderate": a bare
+  // percent set against the one before it shares its denominator
+  const prev = m && [...t.slice(0, m.index).matchAll(/(?<![\w.,])(\d[\d,]*(?:\.\d+)?)\s*%/g)].pop();
+  if (prev && /^\s*%\)?\s*(?:in\s|were\b|was\b|resulted\b|led\b|[,;.)]|$)/.test(after)
+    && /^[\d,.]+\s*%\)?\s+(?:of\s+(?:the\s+)?(?:[\w-]+\s+)?[\w-]+\s+(?:\([^)]*\)\s+)?(?:were|was|in|on)|were|was)\b/.test(t.slice(prev.index))
+    && /\b(?:vs\.?|versus|while|compared\s+(?:with|to))\s*$|[;,]\s*(?:and\s+)?$/i.test(t.slice(prev.index, m.index))) {
+    const d = denominator({source_sentence: t, value_text: `${prev[1]}%`});
+    if (d !== "participants") return d;
+  }
+  const before = m && t.slice(0, m.index).match(COUNT_BEFORE), per = t.match(PER_COUNT);
+  // a spelled-out count only opens a sentence ("Three implants (7.9 %)"); "after four cycles (4.8%)" is a timepoint
+  if (before && !/^[a-z]/.test(before[0])) return before[1].toLowerCase();
+  if (per) return (per[1] || per[2]).toLowerCase() + "s";
+  const clause = t.split(/;\s*|\.\s+(?=[A-Z])/).find(c => at.test(c)) ?? t, lead = clause.match(EVENTS_BEFORE), counted = clause.match(COUNTS);
+  return PEOPLE.test(clause) ? "participants" : EYES.test(clause) ? "eyes" : counted ? (counted[1] || counted[2] || counted[3]).toLowerCase()
+    : evTied(clause) || lead && lead.index < clause.search(at) ? "events" : "participants";
+  // "34.4% of reported events were nausea, 26.6% were…", "25% of events in one group and 35% in the other": a phrase before
+  // the value heads its list unless a new statement starts between ("…of the safety events in PROTECT AF, was lower (5.0%)");
+  // after the value, only numbers may come between
+  function evTied(c) {
+    const ev = c.match(EVENTS), vi = c.search(at);
+    return !!ev && (vi < 0 || ev.index < vi && !/\b(?:was|is|are|has|had)\b/i.test(c.slice(ev.index + ev[0].length, vi)) || ev.index > vi && ONLY_NUMBERS.test(c.slice(vi + n.length, ev.index)));
+  }
+}
+// A statistic between arms ("subdistribution hazard ratio", "risk difference", "p value") is no arm's incidence.
+const RATIO = /\bratio\b|\bp[- ]?values?\b|^p$|\beffect size\b|\breduction\b|\brelative (?:to|rate|increase|reduction|change)\b|\brelative (?:risk|odds)\b|\b(?:risk|mean|percent(?:age)?(?: point)?|%) difference\b|^(?:a?s?hr|a?or|rr|irr|rd|nn[th])\b/i;
+// "Mean pain reduction", "median change in weight": a change in a measure, no share of anyone.
+// "Percentage with mean hemoglobin increase >1.0 g/dl" counts people past a threshold, an incidence.
+const CHANGE = /^(?!.*[<>≤≥])(?!(?:percent(?:age)?|proportion|number|patients?|participants?|subjects?)\b).*\b(?:mean|median|average)\b.*\b(?:reductions?|changes?|decreases?|increases?|improvements?|differences?)\b/i;
+// A unit that names people ("percentage of subjects") says what the percent is of; a vaccination is an injection, so
+// placebo injections share its axis.
+function unitOf(e) {
+  const u = (e.unit || "").trim();
+  if (/^(%|percent(age)?)\s+of\s+(patients|participants|subjects)$/i.test(u)) return "% of participants";
+  const d = isPercent(u) && denominator(e).replace(/^vaccinations$/, "injections");
+  return isPercent(u) ? (d ? `% of ${d}` : "%") : u.toLowerCase();
+}
+function exactValue(e, unit = unitOf(e)) {
+  const text = (e.value_text || "").trim().replace(/\s*percent\b/i, "%").replace(/(\d)·(\d)/g, "$1.$2");
+  const n = typeof e.incidence_numeric === "number" ? e.incidence_numeric : null;
+  if (!text) return n != null && n >= 0 ? n : null;
+  if (!EXACT.test(text) || (text.includes("%") && !unit.startsWith("%"))) return null;
+  const t = Number(text.replace(/[,%\s]/g, ""));
+  // a percent stored as a fraction ("93%" as 0.93) agrees too
+  return n == null || n === t || text.includes("%") && Math.abs(n * 100 - t) < 1e-6 ? t : null;
+}
+function aeChartData(arms, perArm) {
+  // events extracted for one arm of several may be the whole study's ("301 events across the study"): the table says so, no chart
+  if (!CHARTS || arms.length > 1 && perArm.filter(xs => xs.length).length < 2) return null;
+  const pooled = pooledNames(perArm, e => e.event_name);
+  const all = arms.flatMap((a, i) => perArm[i].filter(e => e.event_name && !pooled.has(e.event_name) && !/^[-–—+]$/.test((e.value_text || "").trim())).map(e => ({arm: i, e})));
+  // A signed value ("−9.1%") is a change, no share of participants.
+  const pairs = {};
+  for (const x of all) pairs[`${x.arm}|${x.e.event_name}`] = (pairs[`${x.arm}|${x.e.event_name}`] || 0) + 1;
+  const repeated = new Set(all.filter(x => pairs[`${x.arm}|${x.e.event_name}`] > 1).map(x => x.e.event_name));
+  // Exact numbers first, then the unit most of them share.
+  const typed = all.map(x => ({...x, u: unitOf(x.e)})), ratios = typed.filter(x => RATIO.test(x.u)).length;
+  // A signed value ("−9.1%") is a change, no share of participants.
+  const signed = typed.filter(({e, u}) => !RATIO.test(u) && (/^[-−+]\s*\.?\d/.test((e.value_text || "").trim()) || e.incidence_numeric < 0 || CHANGE.test(e.event_name))).length;
+  const numeric = typed.map(x => ({...x, v: x.u && !RATIO.test(x.u) && !CHANGE.test(x.e.event_name) && !spread(x.e) ? exactValue(x.e, x.u) : null})).filter(x => x.v != null);
+  const units = {};
+  for (const {u} of numeric) units[u] = (units[u] || 0) + 1;
+  // The commonest unit that can make a chart: a table says as much as a chart of a few events or of bars that are all zero.
+  const group = unit => {
+    const rows = numeric.filter(x => x.u === unit).map(x => ({arm: x.arm, event: x.e.event_name, v: x.v}));
+    const kept = rows.filter(r => !repeated.has(r.event)), peak = {};
+    for (const r of kept) peak[r.event] = Math.max(peak[r.event] ?? -Infinity, r.v);
+    const ranked = Object.keys(peak).sort((a, b) => peak[b] - peak[a]), events = ranked.slice(0, 12);
+    const withData = [...new Set(kept.filter(r => events.includes(r.event)).map(r => r.arm))], shown = withData.slice(0, PALETTE.length);
+    const drawn = kept.filter(r => events.includes(r.event) && shown.includes(r.arm));
+    return {unit, rows, kept, ranked, events, withData, shown, drawn};
+  };
+  // bars that are all one height say nothing
+  const chosen = Object.keys(units).sort((a, b) => units[b] - units[a]).map(group)
+    .find(g => g.events.length >= 4 && g.drawn.filter(r => r.v > 0).length >= 2 && new Set(g.drawn.map(r => r.v)).size > 1
+      // every arm with every event at one value is a pooled list the rows above missed ("fatigue (100%), … (100%)")
+      && !(g.shown.length > 1 && g.events.every(ev => { const d = g.drawn.filter(r => r.event === ev); return d.length === g.shown.length && new Set(d.map(r => r.v)).size === 1; })));
+  if (!chosen) return null;
+  const {unit, rows, kept, ranked, events, withData, shown} = chosen;
+  const labels = armNames(arms), axis = unit;
+  // a charted event an arm reports in another form leaves its bar blank
+  const blank = events.reduce((k, ev) => k + shown.filter(i => !kept.some(r => r.arm === i && r.event === ev)
+    && all.some(x => x.arm === i && x.e.event_name === ev)).length, 0);
+  const left = [ranked.length > 12 && pcount(ranked.length - 12, "smaller event"), pooled.size && pcount(pooled.size, "event not reported by arm", "events not reported by arm"), signed && pcount(signed, "change, not an incidence", "changes, not incidences"), ratios && pcount(ratios, "between-arm measure"), all.length - signed - ratios > numeric.length && "values that are not an exact number with a unit",
+    numeric.length > rows.length && "events in other units", rows.length > kept.length && "events reported more than once per arm",
+    withData.length > shown.length && pcount(withData.length - shown.length, "arm"),
+    blank && pcount(blank, "blank bar (value reported another way)", "blank bars (values reported another way)")].filter(Boolean);
+  return {axis, events, caption: `Chart in ${axis}.${left.length ? ` Not charted: ${left.join(", ")}; all are in the table.` : ""}`,
+    datasets: shown.map((i, k) => ({label: labels[i], backgroundColor: PALETTE[k], maxBarThickness: 18,
+      data: events.map(e => kept.find(r => r.arm === i && r.event === e)?.v ?? null)}))};
+}
+
+// ---------- evidence ----------
+
+// One box for every "?": it opens on hover, focus or tap, and stays open while the pointer
+// is on it. Escape, a press elsewhere or leaving the window closes it.
+// A long excerpt scrolls: the box takes focus (tabindex -1) and arrow keys on the "?" scroll it.
+const tip = Object.assign(document.createElement("div"), {id: "ev-tip", role: "tooltip", hidden: true, tabIndex: -1});
+document.body.append(tip);
+let tipFor = null, tipTimer;
+function showTip(el) {
+  clearTimeout(tipTimer);
+  if (tipFor && tipFor !== el) tipFor.removeAttribute("aria-describedby");
+  tipFor = el;
+  tip.textContent = `“${el.dataset.ev}”`;
+  tip.hidden = false;
+  tip.scrollTop = 0;
+  el.setAttribute("aria-describedby", "ev-tip");
+  placeTip();
+}
+function placeTip() {
+  const r = tipFor.isConnected && tipFor.getBoundingClientRect();
+  if (!r || (!r.width && !r.height)) return hideTip();  // removed, or hidden in a closed card or collapsed list
+  // The "?" scrolled out of the window or out of its table or list: nothing to point at.
+  const box = tipFor.closest(".table-responsive, .crit-list")?.getBoundingClientRect();
+  const bar = $("top").getBoundingClientRect().bottom;  // the sticky header covers what scrolls under it
+  if (r.bottom < bar || r.top > innerHeight || (box && (r.bottom < box.top || r.top > box.bottom || r.right < box.left || r.left > box.right)))
+    return hideTip();
+  // Measured at the origin, so a box last shown at the right edge is not squeezed narrow.
+  const kept = tip.scrollTop;  // repositioning keeps the reader's place in a long excerpt
+  tip.style.left = tip.style.top = "0px";
+  tip.style.maxHeight = "";
+  const w = tip.offsetWidth;
+  tip.style.left = `${Math.max(scrollX + 8, Math.min(r.left + scrollX - 16, scrollX + document.documentElement.clientWidth - w - 8))}px`;
+  // Below the "?", or above it when there is more room there; a long excerpt scrolls inside.
+  const below = innerHeight - r.bottom - 14, above = r.top - bar - 14;
+  const up = tip.offsetHeight > below && above > below;
+  tip.style.maxHeight = `${Math.max(up ? above : below, 120)}px`;
+  tip.style.top = `${Math.max(bar + 8, up ? r.top - tip.offsetHeight - 6 : r.bottom + 6) + scrollY}px`;
+  tip.scrollTop = kept;
+}
+function hideTip() {
+  clearTimeout(tipTimer);
+  tipFor?.removeAttribute("aria-describedby");
+  tipFor = null;
+  tip.hidden = true;
+}
+document.addEventListener("mouseover", e => {
+  const el = e.target.closest(".ev");
+  if (el) showTip(el);
+  else if (e.target.closest("#ev-tip")) clearTimeout(tipTimer);
+  else if (tipFor && !held()) { clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, 200); }
+});
+let refocusing = false;  // Escape hands focus back to the "?" without reopening the box
+document.addEventListener("focusin", e => { if (!refocusing && e.target.matches?.(".ev")) showTip(e.target); });
+const held = () => [tipFor, tip].includes(document.activeElement);  // focus on the "?" or in the box keeps it open
+document.addEventListener("focusout", e => {
+  if ([tipFor, tip].includes(e.target) && ![tipFor, tip].includes(e.relatedTarget)) hideTip();
+});
+document.addEventListener("keydown", e => {
+  if (!tipFor) return;
+  if (e.key === "Escape") {
+    const back = document.activeElement === tip && tipFor;
+    hideTip();
+    if (back) { refocusing = true; back.focus(); refocusing = false; }
+  } else if (document.activeElement === tipFor && (e.key === "ArrowDown" || e.key === "ArrowUp")
+             && tip.scrollHeight > tip.clientHeight) {
+    tip.scrollBy(0, e.key === "ArrowDown" ? 40 : -40);
+    e.preventDefault();
+  }
+});
+document.addEventListener("pointerdown", e => { if (tipFor && !e.target.closest?.(".ev, #ev-tip")) hideTip(); });
+document.addEventListener("mouseout", e => { if (!e.relatedTarget && tipFor && !held()) hideTip(); });
+// Scrolling (the page, or a table or list) carries the "?" along; the box follows it.
+document.addEventListener("scroll", e => { if (tipFor && !tip.contains(e.target)) placeTip(); }, true);
+// Phones resize as their toolbar slides away mid-scroll; the box moves with the "?".
+addEventListener("resize", () => tipFor && placeTip());
+
+// The overview opens or closes as the viewer last left it, and draws when opened.
+try { if (localStorage.getItem("trialkg.overview") === "closed") $("overview").open = false; } catch {}
+$("overview").addEventListener("toggle", () => {
+  try { localStorage.setItem("trialkg.overview", $("overview").open ? "open" : "closed"); } catch {}
+  const shown = listCache.get(listHash(lastList));
+  if ($("overview").open && shown && !onTrialPage()) {
+    drawFacetCharts(shown.data.facets, lastList);
+    renderStats(lastList, nav);
+  }
+});
+
+// ---------- search box ----------
+
+let suggestTimer, suggestSeq = 0;  // a reply whose seq is stale never opens the dropdown
+const hideSuggest = () => { clearTimeout(suggestTimer); suggestSeq++; $("suggest").classList.add("d-none"); };
+const onTrialPage = () => parseHash().path.startsWith("/trial/");
+
+$("q").addEventListener("input", () => {
+  hideSuggest();
+  const text = $("q").value.trim();
+  if (text.length < 2) return;
+  const seq = suggestSeq;
+  const meaning = label => `<button type="button" class="list-group-item list-group-item-action small" id="meaning">${label}</button>`;
+  const id = text.match(NCT);
+  if (id) {  // Enter opens the trial; say so instead of offering a search
+    $("suggest").innerHTML = meaning(`<i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Open trial ${esc(id[1].toUpperCase())}`);
+    $("suggest").classList.remove("d-none");
+    return;
+  }
+  suggestTimer = setTimeout(async () => {
+    const hits = await api("entities", {text, limit: 8}).catch(() => []);
+    if (seq !== suggestSeq || document.activeElement !== $("q")) return;
+    // The row applies the entity's most common role; other roles get their own small button.
+    const roles = e => [["condition", e.conditions, "trials"], ["drug", e.drugs, "trials"], ["gene", e.genes, "results"]]
+      .filter(r => r[1]).sort((a, b) => b[1] - a[1]);
+    const attrs = (e, kind) => `data-kind="${kind}" data-id="${esc(e.id)}" data-name="${esc(e.name)}" data-pick="1"`;
+    $("suggest").innerHTML = meaning(`<i class="bi bi-stars" aria-hidden="true"></i> Search trials by meaning: <em>${esc(text)}</em>`) +
+      hits.map(e => {
+        const [[kind, n, what], ...rest] = roles(e);
+        return `<div class="list-group-item small d-flex flex-wrap align-items-center gap-2 p-0 pe-2">
+          <button type="button" class="btn btn-link text-body text-start flex-grow-1 small ent" ${attrs(e, kind)}>
+            ${esc(e.name)} <span class="text-muted">${esc(e.id)} · ${kind}, ${n.toLocaleString()} ${what}</span></button>
+          ${rest.map(([k, m, w]) => `<button type="button" class="btn btn-sm btn-outline-secondary py-0 ent" ${attrs(e, k)}>
+            as ${k} · ${m.toLocaleString()} ${w}</button>`).join("")}</div>`;
+      }).join("");
+    $("suggest").classList.remove("d-none");
+  }, 250);
+});
+
+function submitSearch() {
+  const text = $("q").value.trim();
+  hideSuggest();
+  const m = text.match(NCT);
+  if (m) location.hash = `#/trial/clinicaltrials:${m[1].toUpperCase()}`;
+  // A new text sorts by relevance; clearing the text keeps the chosen sort.
+  else setFilter({text, ...(text && text !== lastList.text ? {sort: ""} : {})}, onTrialPage());
+}
+
+$("go").onclick = submitSearch;
+$("q").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) submitSearch(); });
+$("search-wrap").addEventListener("keydown", e => {
+  if (e.key === "Escape") { hideSuggest(); $("q").focus(); return; }
+  if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || $("suggest").classList.contains("d-none")) return;
+  // Arrow keys walk the suggestions; Up from the first goes back to the box.
+  e.preventDefault();
+  const items = [...$("suggest").querySelectorAll("button")];
+  const next = items.indexOf(document.activeElement) + (e.key === "ArrowDown" ? 1 : -1);
+  (next < 0 ? $("q") : items[Math.min(next, items.length - 1)]).focus();
+});
+// Close once focus leaves the search area. Pressing a suggestion keeps focus in the box,
+// since Safari does not focus a clicked button.
+// Dragging the dropdown's scrollbar can blur the box without focusing anything; a later
+// press outside the search area still closes it.
+$("search-wrap").addEventListener("focusout", e => {
+  const to = e.relatedTarget;
+  if (!$("search-wrap").contains(to) && !(to == null && $("suggest").matches(":hover"))) hideSuggest();
+});
+$("suggest").addEventListener("mousedown", e => { if (e.target.closest("button")) e.preventDefault(); });
+document.addEventListener("mousedown", e => { if (!$("search-wrap").contains(e.target)) hideSuggest(); });
+
+// ---------- one delegated click handler ----------
+
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-kind], .facet-row[data-key], [data-remove], [data-tile], #meaning, .retry, .more-statuses, .more-sites, .sites-toggle, .show-all, .ev, .load-unopened, .go-tab");
+  if (!el) return;
+  e.preventDefault();
+  if (el.id === "meaning") return submitSearch();
+  if (el.classList.contains("ev")) return showTip(el);  // a tap on a touch screen
+  // Retry re-runs only what failed: one paper, the trial's failed sources, the overview, or else the page.
+  if (el.classList.contains("load-unopened")) return loadUnopened(el);
+  if (el.classList.contains("go-tab")) {
+    const t = $(el.dataset.tab), to = $("cited-papers") || t;
+    if (!t) return;
+    if ($("find")?.value) { $("find").value = ""; findInTrial(""); }
+    bootstrap.Tab.getOrCreateInstance(t).show();
+    to.scrollIntoView?.({block: "start"});
+    return to.focus();
+  }
+  if (el.classList.contains("retry")) {
+    if (el.closest("#overview")) return renderStats(lastList, nav);
+    if (el.closest("details.paper")) return loadPaper(el.closest("details.paper"));
+    if (el.closest("#combined")) return loadCombined($("combined"), true);
+    const box = $("combined");
+    if (openedTrial) trialKeep = {id: openedTrial.id, cache: box?.$data.cache, keep: box ? keepOf(box) : null};
+    return route();
+  }
+  if (el.classList.contains("sites-toggle")) {
+    const open = el.getAttribute("aria-expanded") !== "true";
+    el.setAttribute("aria-expanded", open);
+    $("trial-sites").hidden = !open;
+    return;
+  }
+  if (el.classList.contains("show-all")) {
+    const box = el.closest(".capped"), open = box.classList.toggle("expanded");
+    el.setAttribute("aria-expanded", open);
+    el.textContent = open ? "Show fewer" : el.dataset.label;
+    if (!open && tipFor && box.contains(tipFor)) hideTip();
+    if (open) drawVisible();
+    // A list's button sits before what it reveals and keeps focus. A table's sits after it:
+    // opening moves on to the first row revealed; closing keeps the button in view.
+    const first = open && box.querySelector(":scope > .table-responsive > table > tbody > .extra");
+    if (first) Object.assign(first, {tabIndex: -1}).focus();
+    else el.scrollIntoView({block: "nearest"});
+    return;
+  }
+  if (el.dataset.kind) {
+    names[el.dataset.id] = el.dataset.name || el.dataset.id;
+    hideSuggest();
+    const changes = {[el.dataset.kind]: el.dataset.id};
+    // A suggestion replaces the typed text; a badge on a trial keeps the current text filter.
+    if (el.dataset.pick) { changes.text = ""; $("q").value = ""; }
+    // From a trial page, an entity starts a fresh list; on the list it narrows it.
+    return setFilter(changes, onTrialPage());
+  }
+  if (el.dataset.key) {
+    focusFacet = {key: el.dataset.key, value: el.dataset.value};
+    return setFilter({[el.dataset.key]: el.classList.contains("active") ? "" : el.dataset.value});
+  }
+  if (el.dataset.remove) return setFilter({[el.dataset.remove]: ""});
+  if (el.dataset.tile) {
+    focusTile = el.dataset.tile;
+    return setFilter({[el.dataset.tile]: el.getAttribute("aria-pressed") === "true" ? "" : "true"});
+  }
+  if (el.classList.contains("more-statuses")) {
+    expanded = !expanded;
+    $("f-status").classList.toggle("collapsed", !expanded);
+    el.textContent = expanded ? "Show fewer" : `Show all ${$("f-status").querySelectorAll(".facet-row").length}`;
+  }
+  if (el.classList.contains("more-sites")) {
+    $("trial-sites").querySelector("ul").innerHTML = trialSites.map(siteRow).join("");
+    $("trial-sites").focus();  // the button goes away; focus stays with the list
+    el.remove();
+  }
+});
+
+// A paper's card loads what was extracted from it the first time it opens.
+document.addEventListener("toggle", e => {
+  if (!e.target.matches?.("details")) return;
+  if (!e.target.open && tipFor && e.target.contains(tipFor)) hideTip();
+  if (e.target.matches("details.paper") && e.target.open) loadPaper(e.target);
+  if (e.target.open) drawVisible();
+}, true);
+
+$("pager").addEventListener("click", e => {  // a plain click; a modified one opens a new tab
+  if (e.target.closest("a") && !e.button && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) focusTotal = true;
+});
+$("sort").onchange = e => setFilter({sort: e.target.value});
+$("f-randomized").onchange = e => setFilter({randomized: e.target.value});
+for (const k of ["start_year_min", "start_year_max"])
+  $(`f-${k}`).onchange = e => {
+    const v = e.target.value.trim();
+    // Not a year (Firefox lets text into a number box): put back the current one.
+    if (e.target.validity.badInput || (v && !/^\d+$/.test(v))) e.target.value = lastList[k] || "";
+    else setFilter({[k]: v});
+  };
+for (const k of ["has_paper_result", "significant"])
+  $(`f-${k}`).onchange = e => setFilter({[k]: e.target.checked ? "true" : ""});
+// Number inputs outside a form do not commit on Enter in every browser; blurring fires change.
+for (const k of ["start_year_min", "start_year_max", "country"])
+  $(`f-${k}`).addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) e.target.blur(); });
+
+// Sites store the registry's country names; match typed text to one, ignoring case.
+let countries = null;  // promise of the names; asked again while the graph has none
+function loadCountries() {
+  countries ||= api("sites/countries").then(rows => {
+    const list = rows.map(r => r.country);
+    $("countries").innerHTML = list.map(c => `<option value="${esc(c)}">`).join("");
+    if (!list.length) countries = null;
+    return list;
+  }, () => { countries = null; return []; });
+  return countries;
+}
+function countryInvalid(bad) {
+  const input = $("f-country");
+  input.classList.toggle("is-invalid", bad);
+  input.setAttribute("aria-invalid", String(bad));
+  if (bad) input.setAttribute("aria-describedby", "country-error");
+  else input.removeAttribute("aria-describedby");
+}
+$("f-country").addEventListener("focus", loadCountries);
+let pendingCountry = null;  // typed, waiting for the country list; a redraw keeps it
+async function applyCountry() {
+  const input = $("f-country"), typed = pendingCountry = input.value.trim();
+  const list = await loadCountries();
+  if (pendingCountry !== typed || input.value.trim() !== typed) return;  // a newer edit took over
+  pendingCountry = null;
+  if (onTrialPage()) return;
+  const match = list.find(c => c.toLowerCase() === typed.toLowerCase());
+  const bad = Boolean(typed && list.length && !match);
+  countryInvalid(bad);
+  if (bad) return;
+  input.value = match || typed;
+  if ((match || typed) !== (lastList.country || "")) setFilter({country: match || typed});
+}
+$("f-country").onchange = applyCountry;
+// Chrome fires input, not change, when a datalist option is picked. Typing cancels a
+// commit still waiting for the country list.
+$("f-country").addEventListener("input", e => {
+  const picked = (!(e instanceof InputEvent) || e.inputType === "insertReplacementText") &&
+    [...$("countries").options].some(o => o.value === e.target.value);
+  if (picked) return applyCountry();
+  pendingCountry = null;
+  countryInvalid(false);
+});
+
+window.addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>

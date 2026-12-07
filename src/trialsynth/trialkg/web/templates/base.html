@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}trialkg{% endblock %}</title>
+    {% block styles %}
+    <style>
+        body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #222; background: #fff; }
+        .site-nav { display: flex; gap: 1.2rem; align-items: baseline; padding: 0.6rem 1rem; border-bottom: 1px solid #e5e5e5; font-size: 0.9rem; }
+        .site-nav a { color: #1a5a8a; text-decoration: none; }
+        .site-nav .brand { font-weight: 600; color: #222; }
+    </style>
+    {% endblock %}
+</head>
+<body>
+    <nav class="site-nav">
+        <a class="brand" href="{{ url_for('trial_results.search') }}">trialkg</a>
+        <a href="{{ url_for('trial_results.search') }}">Trial results</a>
+        <a href="/openapi">REST API</a>
+    </nav>
+    <main>{% block main %}{% endblock %}</main>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
