@@ -11,10 +11,10 @@
     .search-hero h1 { font-size: 1.8rem; font-weight: 700; color: #1a2f4a; margin-bottom: 0.5rem; }
     .search-hero p { font-size: 0.95rem; color: #666; max-width: 520px; margin: 0 auto; }
 
-    .search-card { background: #fff; border: 1px solid #dee2e6; border-radius: 6px; padding: 1.75rem 2rem; max-width: 680px; margin: 0 auto 2.5rem auto; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .search-card { background: #fff; border: 1px solid #dee2e6; border-radius: 8px; padding: 1.75rem 2rem; max-width: 680px; margin: 0 auto 2.5rem auto; box-shadow: 0 2px 10px rgba(26,47,74,0.07); }
 
-.search-input-wrap { display: flex; gap: 8px; align-items: center; }
-    .search-input-wrap input[type="text"] { flex: 1; padding: 9px 14px; border: 1px solid #dee2e6; border-radius: 4px; font-size: 0.9rem; outline: none; transition: border-color 0.15s; }
+    .search-input-wrap { display: flex; gap: 8px; align-items: center; }
+    .search-input-wrap input[type="text"] { flex: 1; padding: 9px 14px; border: 1px solid #dee2e6; border-radius: 4px; font-size: 0.9rem; outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
     .search-input-wrap input[type="text"]:focus { border-color: #1a5a8a; box-shadow: 0 0 0 2px rgba(26,90,138,0.12); }
     .search-btn { padding: 9px 22px; background: #1a5a8a; color: #fff; border: none; border-radius: 4px; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: background 0.15s; white-space: nowrap; }
     .search-btn:hover { background: #154d78; }
@@ -29,59 +29,131 @@
     .guide-arrow { color: #aaa; padding-right: 12px; }
     .guide-example { font-family: monospace; color: #1a5a8a; }
 
-    .alert-search { background: #fff8e6; border: 1px solid #ffe099; color: #7a5c00; border-radius: 4px; padding: 0.6rem 1rem; font-size: 0.85rem; margin-top: 1rem; }
+    .alert-search { background: #fff8e6; border: 1px solid #ffe099; color: #7a5c00; border-radius: 4px; padding: 0.6rem 1rem; font-size: 0.85rem; margin-top: 10px; }
 
-    .results-panel { border: 1px solid #dee2e6; border-radius: 6px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
-    .results-panel-header { padding: 0.65rem 1.2rem; background: #e7f1f8; border-bottom: 1px solid #dee2e6; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #1a5a8a; letter-spacing: 0.03em; }
+    .results-panel { border: 1px solid #dee2e6; border-radius: 8px; box-shadow: 0 2px 10px rgba(26,47,74,0.05); }
+    .results-panel-header { padding: 0.65rem 1.2rem; background: #e7f1f8; border-bottom: 1px solid #dee2e6; border-radius: 8px 8px 0 0; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #1a5a8a; letter-spacing: 0.03em; display: flex; align-items: center; justify-content: space-between; }
     .results-panel table { width: 100%; border-collapse: collapse; }
     .results-panel th { padding: 9px 14px; font-size: 0.78rem; font-weight: 600; color: #777; background: #fafafa; border-bottom: 1px solid #eee; text-transform: uppercase; letter-spacing: 0.02em; }
-    .results-panel td { padding: 10px 14px; font-size: 0.875rem; border-bottom: 1px solid #f3f3f3; color: #333; }
+    .results-panel td { padding: 10px 14px; font-size: 0.875rem; border-bottom: 1px solid #f3f3f3; color: #333; vertical-align: top; }
     .results-panel tr:last-child td { border-bottom: none; }
-    .results-panel tr:hover td { background: #f8f9fa; }
-    .view-link { display: inline-block; padding: 3px 12px; background: #1a5a8a; color: #fff !important; border-radius: 3px; font-size: 0.78rem; font-weight: 600; text-decoration: none; }
-    .view-link:hover { background: #154d78; }
+    .results-panel tbody tr:nth-child(even) td { background: #f4f7fa; }
+    .results-panel tr:hover td { background: #eef4fa; }
+    .view-link { display: inline-block; padding: 3px 12px; background: #fff; color: #1a5a8a !important; border: 1px solid #bcd4e6; border-radius: 4px; font-size: 0.78rem; font-weight: 600; text-decoration: none; transition: background 0.15s, border-color 0.15s; }
+    .view-link:hover { background: #eef4fa; border-color: #1a5a8a; }
     .empty-results { padding: 2rem; text-align: center; color: #999; font-style: italic; font-size: 0.875rem; }
 
-    .nct-row { margin-bottom: 0.35rem; line-height: 1.5; }
-    .nct-row.nct-muted { opacity: 0.55; }
-    .nct-tag {
-        display: inline-block;
-        margin-left: 4px;
-        padding: 0 5px;
-        border-radius: 3px;
-        font-size: 0.65rem;
-        font-weight: 600;
-        letter-spacing: 0.02em;
-        text-transform: uppercase;
-        vertical-align: middle;
-        background: #f4f4f4;
-        color: #666;
-    }
-    .nct-tag-pubmed { background: #eef6ee; color: #2e6b33; }
-    .nct-tag-result { background: #e7f1f8; color: #1a5a8a; }
-    .nct-tag-derived { background: #f4f4f4; color: #666; }
-    .nct-tag-background { background: #f4f4f4; color: #888; }
+    .legend { display: flex; align-items: center; gap: 14px; font-size: 0.7rem; font-weight: 500; text-transform: none; letter-spacing: 0; color: #8a94a3; }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .legend-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .legend-dot-condition { background: #2e6b33; }
+    .legend-dot-intervention { background: #1a5a8a; }
 
-    .trial-entity-group { margin-bottom: 0.5rem; }
+    .phase-tag { display: inline-block; padding: 1px 8px; border-radius: 4px; font-size: 0.78rem; font-weight: 600; background: #eef4fa; color: #1a5a8a; }
+
+    /* ---- browse-by-topic dashboard card ---- */
+    .dash-card { max-width: 760px; margin: 0 auto 2.5rem auto; background: #fff; border: 1px solid #dee2e6; border-radius: 8px; box-shadow: 0 2px 10px rgba(26,47,74,0.05); overflow: hidden; }
+    .dash-card-header { padding: 1.1rem 1.4rem 0; }
+    .dash-card-title { font-size: 0.95rem; font-weight: 700; color: #1a2f4a; }
+    .dash-card-sub { font-size: 0.78rem; color: #8a94a3; margin-top: 2px; }
+    .dash-tabs { display: flex; gap: 4px; padding: 0.9rem 1.4rem 0; border-bottom: 1px solid #eee; }
+    .dash-tab { background: none; border: none; padding: 0 2px 9px 2px; margin-right: 22px; font-size: 0.82rem; font-weight: 600; color: #8a94a3; cursor: pointer; border-bottom: 2px solid transparent; font-family: inherit; }
+    .dash-tab:hover { color: #1a5a8a; }
+    .dash-tab.active { color: #1a5a8a; border-bottom-color: #1a5a8a; }
+    .dash-body { padding: 1rem 1.4rem; }
+    .dash-search { width: 100%; box-sizing: border-box; border: 1px solid #dee2e6; border-radius: 4px; padding: 7px 10px; font-size: 0.82rem; margin-bottom: 8px; outline: none; }
+    .dash-search:focus { border-color: #1a5a8a; }
+    .dash-list { max-height: 260px; overflow-y: auto; border: 1px solid #f0f2f4; border-radius: 6px; }
+    .dash-row { display: flex; align-items: center; gap: 9px; padding: 7px 10px; font-size: 0.84rem; cursor: pointer; border-bottom: 1px solid #f6f7f8; }
+    .dash-row:last-child { border-bottom: none; }
+    .dash-row:hover { background: #f8fafc; }
+    .dash-row.checked { background: #eef4fa; }
+    .dash-row input[type="checkbox"] { margin: 0; accent-color: #1a5a8a; flex-shrink: 0; }
+    .dash-row-name { flex: 1; color: #333; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dash-row-count { color: #999; font-size: 0.76rem; font-weight: 600; }
+    .dash-row-empty { padding: 14px; text-align: center; color: #999; font-size: 0.8rem; font-style: italic; }
+    .dash-footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 0.8rem 1.4rem; background: #fafbfc; border-top: 1px solid #eee; }
+    .dash-chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+    .dash-chips-empty { color: #aaa; font-size: 0.78rem; font-style: italic; }
+    .dash-chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 14px; padding: 4px 6px 4px 12px; font-size: 0.78rem; font-weight: 600; }
+    .dash-chip-condition { background: #eef5ee; color: #2e6b33; }
+    .dash-chip-intervention { background: #eef4fa; color: #1a5a8a; }
+    .dash-chip .x { width: 16px; height: 16px; border-radius: 50%; background: rgba(0,0,0,0.08); display: flex; align-items: center; justify-content: center; font-size: 0.65rem; cursor: pointer; border: none; color: inherit; flex-shrink: 0; }
+    .dash-apply-btn { background: #1a5a8a; color: #fff; border: none; border-radius: 4px; padding: 8px 20px; font-size: 0.82rem; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background 0.15s; }
+    .dash-apply-btn:hover:not(:disabled) { background: #154d78; }
+    .dash-apply-btn:disabled { background: #c7d4de; cursor: default; }
+
+    .entity-more-toggle { display: inline-block; margin: 0 0 4px 0; padding: 2px 9px; border-radius: 11px; font-size: 0.74rem; font-weight: 600; color: #6d7a89; background: #f1f3f5; border: 1px solid #e2e6ea; cursor: pointer; }
+    .entity-more-toggle:hover { background: #e7eaed; }
+
+    .pagination-bar { display: none; align-items: center; justify-content: center; gap: 16px; padding: 12px; border-top: 1px solid #eee; font-size: 0.82rem; color: #555; }
+    .page-btn { background: #f6f8fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 5px 13px; font-size: 0.8rem; cursor: pointer; color: #333; }
+    .page-btn:hover:not(:disabled) { background: #eef4fa; border-color: #bcd4e6; }
+    .page-btn:disabled { opacity: 0.4; cursor: default; }
+
+    .study-title { font-weight: 600; color: #1a2f4a; line-height: 1.4; margin-bottom: 4px; }
+    .study-meta { font-size: 0.76rem; color: #8a94a3; }
+    .study-meta a { color: #6d8fab; }
+    .study-meta-sep { margin: 0 5px; }
+
+    .nct-row { margin-bottom: 0.3rem; line-height: 1.6; white-space: nowrap; }
+    .nct-row:last-child { margin-bottom: 0; }
+    .nct-row.nct-muted > a { color: #b7c3cf !important; }
+    .nct-row.nct-muted .status-pill { opacity: 0.55; }
+    .nct-row a { color: #1a5a8a; text-decoration: none; font-weight: 600; font-size: 0.82rem; }
+    .nct-row a:hover { text-decoration: underline; }
+
+    .trial-entity-group { margin-bottom: 0.4rem; }
     .trial-entity-group:last-child { margin-bottom: 0; }
-    .trial-entity-nct {
-        font-size: 0.72rem;
-        color: #777;
-        margin-bottom: 2px;
-        font-weight: 600;
-    }
+    .trial-entity-nct { font-size: 0.68rem; color: #9aa3ad; margin-bottom: 3px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+    .no-entities { color: #c3c9d1; }
     .entity-badge {
         display: inline-block;
-        margin: 1px 2px 1px 0;
-        padding: 1px 6px;
-        color: #fff;
-        border-radius: 3px;
-        font-size: 0.72rem;
-        font-family: monospace;
+        margin: 0 4px 4px 0;
+        padding: 2px 9px;
+        border-radius: 11px;
+        font-size: 0.74rem;
+        font-weight: 500;
         text-decoration: none;
+        border: 1px solid transparent;
+        line-height: 1.5;
     }
-    .entity-badge-intervention { background: #1a5a8a; }
-    .entity-badge-condition { background: #2e6b33; }
+    .entity-badge-intervention { background: #eef4fa; color: #1a5a8a; border-color: #d3e3f0; }
+    .entity-badge-condition { background: #eef5ee; color: #2e6b33; border-color: #d4e6d5; }
+    .entity-badge:hover { filter: brightness(0.94); }
+
+    /* ---- facet filter toolbar (cBioPortal-style live narrowing) ---- */
+    .filter-toolbar { background: #fff; border: 1px solid #dee2e6; border-radius: 8px; padding: 0.7rem 1rem; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 0.75rem; position: sticky; top: 0; z-index: 40; box-shadow: 0 2px 8px rgba(26,47,74,0.06); }
+    .facet { position: relative; }
+    .facet-btn { display: flex; align-items: center; gap: 6px; background: #f6f8fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 6px 11px; font-size: 0.8rem; font-weight: 600; color: #333; cursor: pointer; max-width: 240px; }
+    .facet-btn.has-selection { background: #e7f1f8; border-color: #bcd4e6; }
+    .facet-btn .facet-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .facet-btn .count-dot { background: #1a5a8a; color: #fff; border-radius: 9px; font-size: 0.66rem; font-weight: 700; padding: 0 6px; line-height: 16px; flex-shrink: 0; }
+    .facet-btn .arrow { color: #999; font-size: 0.65rem; flex-shrink: 0; }
+    .facet-menu { display: none; flex-direction: column; position: absolute; top: calc(100% + 4px); left: 0; z-index: 45; background: #fff; border: 1px solid #dee2e6; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,0.12); padding: 6px; min-width: 220px; max-height: 300px; }
+    .facet-menu.open { display: flex; }
+    .facet-search { border: 1px solid #dee2e6; border-radius: 4px; padding: 5px 8px; font-size: 0.8rem; margin-bottom: 5px; outline: none; flex-shrink: 0; }
+    .facet-search:focus { border-color: #1a5a8a; }
+    .facet-opt-list { overflow-y: auto; }
+    .facet-opt-empty { padding: 6px; color: #999; font-size: 0.8rem; }
+    .facet-opt { display: flex; align-items: center; gap: 7px; padding: 5px 7px; font-size: 0.82rem; border-radius: 4px; cursor: pointer; white-space: nowrap; }
+    .facet-opt:hover { background: #f4f8fb; }
+    .facet-opt .opt-count { margin-left: auto; color: #999; font-size: 0.74rem; }
+    .facet-opt.selected { background: #eef4fa; color: #1a5a8a; font-weight: 600; }
+    .live-count { font-size: 0.8rem; color: #777; margin-left: auto; }
+    .live-count b { color: #1a2f4a; }
+
+    .chip-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0.5rem 0; position: sticky; z-index: 39; background: #fff; }
+    .chip-row:empty { display: none; padding: 0; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; background: #e7f1f8; color: #1a5a8a; border-radius: 14px; padding: 4px 6px 4px 12px; font-size: 0.76rem; font-weight: 600; }
+    .chip .x { width: 16px; height: 16px; border-radius: 50%; background: rgba(26,90,138,0.15); color: #1a5a8a; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; cursor: pointer; border: none; }
+    .clear-all-link { font-size: 0.76rem; color: #777; text-decoration: underline; cursor: pointer; background: none; border: none; padding: 0; }
+
+    .status-pill { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 0.64rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; white-space: nowrap; margin-left: 4px; vertical-align: middle; color: #fff; }
+    .status-pill-active { background: #1a5a8a; }
+    .status-pill-completed { background: #5c6b2e; }
+    .status-pill-terminated { background: #c0392b; }
+    .status-pill-unknown { background: #8a8a8a; }
 </style>
 {% endblock %}
 
@@ -89,12 +161,6 @@
 {% macro entity_badge(e, kind) -%}
 <a href="https://bioregistry.io/{{ e.ns }}:{{ e.id }}" target="_blank"
    class="entity-badge entity-badge-{{ kind }}" title="{{ e.name }}">{{ e.name }}</a>
-{%- endmacro %}
-
-{% macro nct_tags(trial) -%}
-{% for tag in trial.tags %}
-<span class="nct-tag nct-tag-{{ tag|lower }}">{{ tag }}</span>
-{% endfor %}
 {%- endmacro %}
 
 <div class="search-page">
@@ -159,56 +225,246 @@
         </form>
     </div>
 
+    {% if top_conditions is defined %}
+    <form method="POST" id="dashForm" style="display:none;">
+        <input type="hidden" name="search_type" value="pmid">
+    </form>
+    <div class="dash-card">
+        <div class="dash-card-header">
+            <div class="dash-card-title">Browse trials</div>
+            <div class="dash-card-sub">Pick one or more conditions and interventions, then view the matching trials.</div>
+        </div>
+        <div class="dash-tabs">
+            <button type="button" class="dash-tab active" data-tab="condition">Condition</button>
+            <button type="button" class="dash-tab" data-tab="intervention">Intervention</button>
+        </div>
+        <div class="dash-body">
+            <input type="text" class="dash-search" data-tab-search="condition" placeholder="Search conditions…">
+            <input type="text" class="dash-search" data-tab-search="intervention" placeholder="Search interventions…" style="display:none;">
+            <div class="dash-list" data-tab-list="condition">
+                {% for c in top_conditions %}
+                <label class="dash-row" data-name="{{ c.name | lower }}">
+                    <input type="checkbox" value="{{ c.id }}" data-name="{{ c.name }}" data-kind="condition">
+                    <span class="dash-row-name">{{ c.name }}</span>
+                    <span class="dash-row-count">{{ c.trials }}</span>
+                </label>
+                {% endfor %}
+            </div>
+            <div class="dash-list" data-tab-list="intervention" style="display:none;">
+                {% for c in top_interventions %}
+                <label class="dash-row" data-name="{{ c.name | lower }}">
+                    <input type="checkbox" value="{{ c.id }}" data-name="{{ c.name }}" data-kind="intervention">
+                    <span class="dash-row-name">{{ c.name }}</span>
+                    <span class="dash-row-count">{{ c.trials }}</span>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="dash-footer">
+            <div class="dash-chips" id="dashChips"><span class="dash-chips-empty">No filters selected</span></div>
+            <button type="button" class="dash-apply-btn" id="dashApplyBtn" disabled>Apply filters</button>
+        </div>
+    </div>
+    <script>
+        (function() {
+            const card = document.querySelector('.dash-card');
+            const tabs = card.querySelectorAll('.dash-tab');
+            const searches = card.querySelectorAll('.dash-search');
+            const lists = card.querySelectorAll('.dash-list');
+            const chipsEl = document.getElementById('dashChips');
+            const applyBtn = document.getElementById('dashApplyBtn');
+            const form = document.getElementById('dashForm');
+            const selected = new Map();
+
+            tabs.forEach(function(tab) {
+                tab.addEventListener('click', function() {
+                    tabs.forEach(function(t) { t.classList.remove('active'); });
+                    tab.classList.add('active');
+                    const kind = tab.dataset.tab;
+                    searches.forEach(function(s) { s.style.display = s.dataset.tabSearch === kind ? '' : 'none'; });
+                    lists.forEach(function(l) { l.style.display = l.dataset.tabList === kind ? '' : 'none'; });
+                });
+            });
+
+            searches.forEach(function(input) {
+                input.addEventListener('input', function() {
+                    const kind = input.dataset.tabSearch;
+                    const list = card.querySelector('.dash-list[data-tab-list="' + kind + '"]');
+                    const term = input.value.trim().toLowerCase();
+                    let anyVisible = false;
+                    list.querySelectorAll('.dash-row').forEach(function(row) {
+                        const match = row.dataset.name.indexOf(term) !== -1;
+                        row.style.display = match ? '' : 'none';
+                        if (match) anyVisible = true;
+                    });
+                    let empty = list.querySelector('.dash-row-empty');
+                    if (!anyVisible && !empty) {
+                        empty = document.createElement('div');
+                        empty.className = 'dash-row-empty';
+                        empty.textContent = 'No matches.';
+                        list.appendChild(empty);
+                    } else if (anyVisible && empty) {
+                        empty.remove();
+                    }
+                });
+            });
+
+            function renderChips() {
+                if (selected.size === 0) {
+                    chipsEl.innerHTML = '<span class="dash-chips-empty">No filters selected</span>';
+                    applyBtn.disabled = true;
+                    return;
+                }
+                chipsEl.innerHTML = '';
+                selected.forEach(function(info, curie) {
+                    const chip = document.createElement('span');
+                    chip.className = 'dash-chip dash-chip-' + info.kind;
+                    const label = document.createElement('span');
+                    label.textContent = info.name;
+                    const x = document.createElement('button');
+                    x.type = 'button';
+                    x.className = 'x';
+                    x.textContent = '✕';
+                    x.dataset.curie = curie;
+                    chip.appendChild(label);
+                    chip.appendChild(x);
+                    chipsEl.appendChild(chip);
+                });
+                applyBtn.disabled = false;
+            }
+
+            card.querySelectorAll('.dash-row input[type="checkbox"]').forEach(function(cb) {
+                cb.addEventListener('change', function() {
+                    const curie = cb.value;
+                    cb.closest('.dash-row').classList.toggle('checked', cb.checked);
+                    if (cb.checked) {
+                        selected.set(curie, { name: cb.dataset.name, kind: cb.dataset.kind });
+                    } else {
+                        selected.delete(curie);
+                    }
+                    renderChips();
+                });
+            });
+
+            chipsEl.addEventListener('click', function(e) {
+                const btn = e.target.closest('[data-curie]');
+                if (!btn) return;
+                const curie = btn.dataset.curie;
+                selected.delete(curie);
+                const cb = card.querySelector('.dash-row input[value="' + CSS.escape(curie) + '"]');
+                if (cb) {
+                    cb.checked = false;
+                    cb.closest('.dash-row').classList.remove('checked');
+                }
+                renderChips();
+            });
+
+            applyBtn.addEventListener('click', function() {
+                form.querySelectorAll('input[name="entities"]').forEach(function(i) { i.remove(); });
+                selected.forEach(function(info, curie) {
+                    const inp = document.createElement('input');
+                    inp.type = 'hidden';
+                    inp.name = 'entities';
+                    inp.value = curie;
+                    form.appendChild(inp);
+                });
+                form.submit();
+            });
+        })();
+    </script>
+    {% endif %}
+
     {% if gene_results is defined %}
+    {% if gene_results %}
+    <div class="filter-toolbar" id="filterToolbar">
+        <div class="facet">
+            <div class="facet-btn" data-facet-toggle="phase"><span class="facet-label">Phase</span> <span class="count-dot" id="phaseCount">0</span> <span class="arrow">▾</span></div>
+            <div class="facet-menu" id="phaseMenu"></div>
+        </div>
+        <div class="facet">
+            <div class="facet-btn" data-facet-toggle="status"><span class="facet-label">Status</span> <span class="count-dot" id="statusCount">0</span> <span class="arrow">▾</span></div>
+            <div class="facet-menu" id="statusMenu"></div>
+        </div>
+        <div class="facet">
+            <div class="facet-btn" data-facet-toggle="condition"><span class="facet-label">Condition</span> <span class="count-dot" id="conditionCount">0</span> <span class="arrow">▾</span></div>
+            <div class="facet-menu" id="conditionMenu">
+                <input type="text" class="facet-search" data-kind="condition" placeholder="Search conditions…">
+                <div class="facet-opt-list"></div>
+            </div>
+        </div>
+        <div class="facet">
+            <div class="facet-btn" data-facet-toggle="intervention"><span class="facet-label">Intervention</span> <span class="count-dot" id="interventionCount">0</span> <span class="arrow">▾</span></div>
+            <div class="facet-menu" id="interventionMenu">
+                <input type="text" class="facet-search" data-kind="intervention" placeholder="Search interventions…">
+                <div class="facet-opt-list"></div>
+            </div>
+        </div>
+        <div class="live-count"><b id="liveCountN">{{ gene_results | length }}</b> of {{ gene_results | length }} results</div>
+    </div>
+    <div class="chip-row" id="chipRow"></div>
+    {% endif %}
     <div class="results-panel">
-        <div class="results-panel-header">Trial Results - {{ gene_query }}</div>
+        <div class="results-panel-header">
+            <span>Trial Results - {{ gene_query }}</span>
+            <span class="legend">
+                <span class="legend-item"><span class="legend-dot legend-dot-condition"></span>Condition</span>
+                <span class="legend-item"><span class="legend-dot legend-dot-intervention"></span>Intervention</span>
+            </span>
+        </div>
         {% if gene_results %}
-        <table>
+        <table id="resultsTable">
             <thead>
                 <tr>
-                    <th>Study Info</th>
-                    <th class="sortable-col" data-col="1" data-type="num" style="cursor:pointer; user-select:none; white-space:nowrap;">Phase <span class="sort-arrow" style="font-size:0.7rem; color:#aaa;">▲▼</span></th>
-                    <th>Locations</th>
-                    <th class="sortable-col" data-col="3" data-type="num" style="cursor:pointer; user-select:none; white-space:nowrap;">PubMed <span class="sort-arrow" style="font-size:0.7rem; color:#aaa;">▲▼</span></th>
-                    <th class="sortable-col" data-col="4" data-type="str" style="cursor:pointer; user-select:none; white-space:nowrap;">ClinicalTrials <span class="sort-arrow" style="font-size:0.7rem; color:#aaa;">▲▼</span></th>
-                    <th>Interventions</th>
-                    <th>Conditions</th>
-                    <th></th>
+                    <th class="sortable-col" data-field="pmid" style="width:34%; cursor:pointer; user-select:none;">Study <span class="sort-arrow" style="font-size:0.7rem; color:#aaa;">▲▼</span></th>
+                    <th class="sortable-col" data-field="phase" style="cursor:pointer; user-select:none; white-space:nowrap;">Phase <span class="sort-arrow" style="font-size:0.7rem; color:#aaa;">▲▼</span></th>
+                    <th class="sortable-col" data-field="statusrank" style="width:16%; cursor:pointer; user-select:none;">Trial <span class="sort-arrow" style="font-size:0.7rem; color:#aaa;">▲▼</span></th>
+                    <th style="width:34%;">Interventions &amp; conditions</th>
+                    <th style="width:1%;"></th>
                 </tr>
             </thead>
             <tbody>
                 {% for item in gene_results %}
-                <tr>
-                    <td>{{ item.result.data.get("study_info", "") }}</td>
-                    <td>{{ item.ct_phase if (item.ct_phase is not none and item.ct_phase != -1) else "" }}</td>
-                    <td>{% set locs = item.result.data.get("locations", []) %}{{ locs | join(", ") }}</td>
+                {% set priority_trials = item.trials | selectattr("priority") | list %}
+                {% set row_conditions = [] %}
+                {% set row_interventions = [] %}
+                {% set status_ranks = {"completed": 0, "active": 1, "terminated": 2, "unknown": 3} %}
+                {% set row_status_ranks = [] %}
+                {% for trial in priority_trials %}
+                    {% for e in trial.conditions %}{% set _ = row_conditions.append(e.ns ~ ':' ~ e.id) %}{% endfor %}
+                    {% for e in trial.interventions %}{% set _ = row_interventions.append(e.ns ~ ':' ~ e.id) %}{% endfor %}
+                {% endfor %}
+                {% for trial in item.trials %}{% set _ = row_status_ranks.append(status_ranks.get(trial.status_class, 3)) %}{% endfor %}
+                <tr data-phase="{{ item.ct_phase if (item.ct_phase is not none and item.ct_phase != -1) else '' }}"
+                    data-statuses="{{ item.trials | map(attribute='status_class') | unique | join(' ') }}"
+                    data-statusrank="{{ row_status_ranks | min if row_status_ranks else '' }}"
+                    data-conditions="{{ row_conditions | unique | join(' ') }}"
+                    data-interventions="{{ row_interventions | unique | join(' ') }}"
+                    data-pmid="{{ item.pmid }}">
                     <td>
-                        <a href="https://bioregistry.io/pubmed:{{ item.pmid }}" target="_blank" style="color:#1a5a8a;">{{ item.pmid }}</a>
+                        <div class="study-title">{{ item.result.data.get("study_info", "") }}</div>
+                        <div class="study-meta">
+                            <a href="https://bioregistry.io/pubmed:{{ item.pmid }}" target="_blank">PMID {{ item.pmid }}</a>
+                            {% set locs = item.result.data.get("locations") %}
+                            {% set locs_str = (locs | join(", ")) if (locs is iterable and locs is not string) else ((locs.replace(";", ", ")) if locs else "") %}
+                            {% if locs_str %}<span class="study-meta-sep">·</span>{{ locs_str }}{% endif %}
+                        </div>
                     </td>
+                    <td>{% if item.ct_phase is not none and item.ct_phase != -1 %}<span class="phase-tag">Phase {{ item.ct_phase }}</span>{% endif %}</td>
                     <td>
                         {% for trial in item.trials %}
                         <div class="nct-row{% if not trial.priority %} nct-muted{% endif %}">
-                            <a href="https://clinicaltrials.gov/study/{{ trial.nct }}" target="_blank" style="color:#1a5a8a;">{{ trial.nct }}</a>{{ nct_tags(trial) }}
+                            <a href="https://clinicaltrials.gov/study/{{ trial.nct }}" target="_blank" title="{{ trial.tags | join(', ') }}">{{ trial.nct }}</a>
+                            <span class="status-pill status-pill-{{ trial.status_class }}">{{ trial.status_label }}</span>
                         </div>
                         {% endfor %}
                     </td>
                     <td>
-                        {% for trial in item.trials if trial.priority %}
+                        {% for trial in priority_trials %}
                         <div class="trial-entity-group">
-                            <div class="trial-entity-nct">{{ trial.nct }}</div>
-                            {% for e in trial.interventions %}
-                            {{ entity_badge(e, "intervention") }}
-                            {% endfor %}
-                        </div>
-                        {% endfor %}
-                    </td>
-                    <td>
-                        {% for trial in item.trials if trial.priority %}
-                        <div class="trial-entity-group">
-                            <div class="trial-entity-nct">{{ trial.nct }}</div>
-                            {% for e in trial.conditions %}
-                            {{ entity_badge(e, "condition") }}
-                            {% endfor %}
+                            {% if priority_trials | length > 1 %}<div class="trial-entity-nct">{{ trial.nct }}</div>{% endif %}
+                            {% for e in trial.conditions %}{{ entity_badge(e, "condition") }}{% endfor %}
+                            {% for e in trial.interventions %}{{ entity_badge(e, "intervention") }}{% endfor %}
+                            {% if not trial.conditions and not trial.interventions %}<span class="no-entities">none</span>{% endif %}
                         </div>
                         {% endfor %}
                     </td>
@@ -219,6 +475,16 @@
                 {% endfor %}
             </tbody>
         </table>
+        <div class="pagination-bar" id="paginationBar">
+            <button type="button" id="pagePrev" class="page-btn">&lsaquo; Prev</button>
+            <span id="pageInfo">Page 1 of 1</span>
+            <button type="button" id="pageNext" class="page-btn">Next &rsaquo;</button>
+        </div>
+        <script>
+            window.__entityLabels = {};
+            {% for item in gene_results %}{% for trial in item.trials if trial.priority %}{% for e in (trial.conditions + trial.interventions) %}window.__entityLabels[{{ (e.ns ~ ':' ~ e.id) | tojson }}] = {{ e.name | tojson }};
+            {% endfor %}{% endfor %}{% endfor %}
+        </script>
         {% else %}
         <div class="empty-results">No trial results found for <strong>{{ gene_query }}</strong>.</div>
         {% endif %}
@@ -238,51 +504,289 @@
         arrow.textContent = guide.classList.contains('open') ? '▴' : '▾';
     });
 
+    // ---- sort: click any sortable column header to sort by it; clicking
+    // again flips direction. Plain in-table affordance, no separate toolbar
+    // control. ----
     (function() {
         const headers = document.querySelectorAll('.sortable-col');
         if (!headers.length) return;
         const table = headers[0].closest('table');
         const tbody = table.querySelector('tbody');
-        let activeCol = 3;
-        let asc = true;
 
-        function sortTable(col, type) {
+        function sortBy(field, dir) {
             const rows = Array.from(tbody.querySelectorAll('tr'));
+            // Rows with no value for this field (blank attribute) always
+            // sink to the bottom, in either direction, instead of bunching
+            // at whichever end the empty-string-as-0 fallback would land on.
             rows.sort(function(a, b) {
-                const ta = a.children[col].textContent.trim();
-                const tb = b.children[col].textContent.trim();
-                if (type === 'num') {
-                    const va = parseFloat(ta) || 0;
-                    const vb = parseFloat(tb) || 0;
-                    return asc ? va - vb : vb - va;
-                }
-                return asc ? ta.localeCompare(tb) : tb.localeCompare(ta);
+                const ra = a.dataset[field], rb = b.dataset[field];
+                const va = ra === '' || ra === undefined ? null : parseFloat(ra);
+                const vb = rb === '' || rb === undefined ? null : parseFloat(rb);
+                if (va === null && vb === null) return 0;
+                if (va === null) return 1;
+                if (vb === null) return -1;
+                return dir === 'asc' ? va - vb : vb - va;
             });
             rows.forEach(function(r) { tbody.appendChild(r); });
             headers.forEach(function(h) {
-                h.querySelector('.sort-arrow').textContent = '▲▼';
-                h.querySelector('.sort-arrow').style.color = '#aaa';
+                const arrow = h.querySelector('.sort-arrow');
+                if (h.dataset.field === field) {
+                    arrow.textContent = dir === 'asc' ? '▲' : '▼';
+                    arrow.style.color = '#8a9bb0';
+                    h.dataset.dir = dir;
+                } else {
+                    arrow.textContent = '▲▼';
+                    arrow.style.color = '#aaa';
+                }
             });
-            const activeHeader = table.querySelector('.sortable-col[data-col="' + col + '"]');
-            activeHeader.querySelector('.sort-arrow').textContent = asc ? '▲' : '▼';
-            activeHeader.querySelector('.sort-arrow').style.color = '#555';
+            if (window.__refreshFilterView) window.__refreshFilterView();
         }
-
-        sortTable(activeCol, 'num');
 
         headers.forEach(function(h) {
             h.addEventListener('click', function() {
-                const col = parseInt(h.dataset.col);
-                const type = h.dataset.type;
-                if (col === activeCol) {
-                    asc = !asc;
-                } else {
-                    activeCol = col;
-                    asc = true;
-                }
-                sortTable(col, type);
+                const next = h.dataset.dir === 'asc' ? 'desc' : 'asc';
+                sortBy(h.dataset.field, next);
             });
         });
+
+        sortBy('statusrank', 'asc');
+    })();
+
+    // ---- truncate long badge lists per trial to keep row heights even ----
+    (function() {
+        const LIMIT = 6;
+        document.querySelectorAll('.trial-entity-group').forEach(function(group) {
+            const badges = Array.from(group.querySelectorAll('.entity-badge'));
+            if (badges.length <= LIMIT) return;
+            const extra = badges.slice(LIMIT);
+            extra.forEach(function(b) { b.style.display = 'none'; });
+            const toggle = document.createElement('button');
+            toggle.type = 'button';
+            toggle.className = 'entity-more-toggle';
+            toggle.textContent = '+' + extra.length + ' more';
+            toggle.addEventListener('click', function() {
+                const expanded = toggle.dataset.expanded === 'true';
+                extra.forEach(function(b) { b.style.display = expanded ? 'none' : 'inline-block'; });
+                toggle.textContent = expanded ? '+' + extra.length + ' more' : 'Show less';
+                toggle.dataset.expanded = expanded ? 'false' : 'true';
+            });
+            group.appendChild(toggle);
+        });
+    })();
+
+    // ---- cBioPortal-style facet filtering (Phase / Status), client-side over
+    // the rows already rendered for this one query, no re-search. ----
+    (function() {
+        const table = document.getElementById('resultsTable');
+        if (!table) return;
+        const tbody = table.querySelector('tbody');
+        const rows = Array.from(table.querySelectorAll('tbody tr'));
+        const PAGE_SIZE = 50;
+        let currentPage = 1;
+        let filteredRows = rows.slice();
+        const statusLabels = { active: 'Active', completed: 'Completed', terminated: 'Terminated', unknown: 'Unknown' };
+        const entityLabels = window.__entityLabels || {};
+        const defaultLabels = { phase: 'Phase', status: 'Status', condition: 'Condition', intervention: 'Intervention' };
+
+        const FACETS = {
+            phase: { attr: 'phase', label: function(v) { return 'Phase ' + v; }, numericSort: true },
+            status: { attr: 'statuses', label: function(v) { return statusLabels[v] || v; } },
+            condition: { attr: 'conditions', label: function(v) { return entityLabels[v] || v; } },
+            intervention: { attr: 'interventions', label: function(v) { return entityLabels[v] || v; } },
+        };
+        const active = { phase: new Set(), status: new Set(), condition: new Set(), intervention: new Set() };
+        const searchTerms = { condition: '', intervention: '' };
+
+        function rowValues(kind, row) {
+            return (row.dataset[FACETS[kind].attr] || '').split(' ').filter(Boolean);
+        }
+        function allValues(kind) {
+            const set = new Set();
+            rows.forEach(function(r) { rowValues(kind, r).forEach(function(v) { set.add(v); }); });
+            const values = Array.from(set);
+            if (FACETS[kind].numericSort) values.sort(function(a, b) { return a - b; });
+            return values;
+        }
+        function countFor(kind, value) {
+            return rows.filter(function(r) { return rowValues(kind, r).includes(value); }).length;
+        }
+        function buildMenu(kind) {
+            const menuEl = document.getElementById(kind + 'Menu');
+            // Searchable facets keep a permanent search input outside this
+            // render, and only their option list gets replaced, so the
+            // input never loses focus while the user types.
+            const listEl = menuEl.querySelector('.facet-opt-list') || menuEl;
+            let values = allValues(kind);
+            const term = (searchTerms[kind] || '').trim().toLowerCase();
+            if (term) {
+                values = values.filter(function(v) { return FACETS[kind].label(v).toLowerCase().includes(term); });
+            }
+            listEl.innerHTML = values.map(function(v) {
+                const checked = active[kind].has(v) ? 'checked' : '';
+                return '<label class="facet-opt"><input type="checkbox" value="' + v + '" ' + checked +
+                    ' data-kind="' + kind + '"> ' + FACETS[kind].label(v) +
+                    ' <span class="opt-count">' + countFor(kind, v) + '</span></label>';
+            }).join('') || '<div class="facet-opt-empty">' + (term ? 'No matches' : 'No values') + '</div>';
+            listEl.querySelectorAll('input').forEach(function(cb) {
+                cb.addEventListener('change', onCheckboxChange);
+            });
+        }
+        function updateButton(kind) {
+            const btn = document.querySelector('[data-facet-toggle="' + kind + '"]');
+            const labelEl = btn.querySelector('.facet-label');
+            const vals = Array.from(active[kind]);
+            if (!vals.length) {
+                labelEl.textContent = defaultLabels[kind];
+                labelEl.title = '';
+                btn.classList.remove('has-selection');
+            } else {
+                const labels = vals.map(FACETS[kind].label);
+                labelEl.textContent = labels.length > 2
+                    ? labels.slice(0, 2).join(', ') + ' +' + (labels.length - 2)
+                    : labels.join(', ');
+                labelEl.title = labels.join(', ');
+                btn.classList.add('has-selection');
+            }
+            document.getElementById(kind + 'Count').textContent = vals.length;
+        }
+        function renderFacets() {
+            Object.keys(FACETS).forEach(function(kind) {
+                buildMenu(kind);
+                updateButton(kind);
+            });
+        }
+        function onCheckboxChange(e) {
+            const kind = e.target.dataset.kind;
+            const val = e.target.value;
+            if (e.target.checked) { active[kind].add(val); } else { active[kind].delete(val); }
+            applyFilters();
+        }
+        function matchesFacets(r) {
+            return Object.keys(FACETS).every(function(kind) {
+                if (active[kind].size === 0) return true;
+                const rowSet = rowValues(kind, r);
+                return rowSet.some(function(v) { return active[kind].has(v); });
+            });
+        }
+        function renderPage() {
+            const totalPages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
+            if (currentPage > totalPages) currentPage = totalPages;
+            rows.forEach(function(r) { r.style.display = 'none'; });
+            const start = (currentPage - 1) * PAGE_SIZE;
+            filteredRows.slice(start, start + PAGE_SIZE).forEach(function(r) { r.style.display = ''; });
+            const pageInfo = document.getElementById('pageInfo');
+            const pagePrev = document.getElementById('pagePrev');
+            const pageNext = document.getElementById('pageNext');
+            const paginationBar = document.getElementById('paginationBar');
+            if (pageInfo) pageInfo.textContent = 'Page ' + currentPage + ' of ' + totalPages;
+            if (pagePrev) pagePrev.disabled = currentPage <= 1;
+            if (pageNext) pageNext.disabled = currentPage >= totalPages;
+            if (paginationBar) paginationBar.style.display = filteredRows.length > PAGE_SIZE ? 'flex' : 'none';
+        }
+        function applyFilters() {
+            // Re-read from the live DOM (not the stale `rows` order captured
+            // at load) so pagination reflects the current sort order too.
+            filteredRows = Array.from(tbody.querySelectorAll('tr')).filter(matchesFacets);
+            document.getElementById('liveCountN').textContent = filteredRows.length;
+            currentPage = 1;
+            renderPage();
+            renderChips();
+            renderFacets();
+            positionStickyRows();
+        }
+        function renderChips() {
+            const chipRow = document.getElementById('chipRow');
+            const chips = [];
+            Object.keys(FACETS).forEach(function(kind) {
+                active[kind].forEach(function(v) {
+                    chips.push({ kind: kind, val: v, label: FACETS[kind].label(v) });
+                });
+            });
+            if (!chips.length) { chipRow.innerHTML = ''; return; }
+            chipRow.innerHTML = chips.map(function(c) {
+                return '<div class="chip">' + c.label + ' <button type="button" class="x" data-remove-kind="' + c.kind + '" data-remove-val="' + c.val + '">✕</button></div>';
+            }).join('') + '<button type="button" class="clear-all-link" id="clearAllBtn">Clear all</button>';
+            chipRow.querySelectorAll('[data-remove-kind]').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    active[btn.dataset.removeKind].delete(btn.dataset.removeVal);
+                    applyFilters();
+                });
+            });
+            const clearBtn = document.getElementById('clearAllBtn');
+            if (clearBtn) {
+                clearBtn.addEventListener('click', function() {
+                    Object.keys(active).forEach(function(kind) { active[kind].clear(); });
+                    applyFilters();
+                });
+            }
+        }
+
+        document.querySelectorAll('[data-facet-toggle]').forEach(function(btn) {
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                const menu = document.getElementById(btn.dataset.facetToggle + 'Menu');
+                document.querySelectorAll('.facet-menu').forEach(function(m) { if (m !== menu) m.classList.remove('open'); });
+                const opening = menu.classList.toggle('open');
+                if (opening) {
+                    const search = menu.querySelector('.facet-search');
+                    if (search) search.focus();
+                }
+            });
+        });
+        document.addEventListener('click', function() {
+            document.querySelectorAll('.facet-menu').forEach(function(m) { m.classList.remove('open'); });
+        });
+        document.querySelectorAll('.facet-menu').forEach(function(m) {
+            m.addEventListener('click', function(e) { e.stopPropagation(); });
+        });
+        document.querySelectorAll('.facet-search').forEach(function(input) {
+            input.addEventListener('input', function() {
+                searchTerms[input.dataset.kind] = input.value;
+                buildMenu(input.dataset.kind);
+            });
+        });
+
+        // ---- sticky stacking: toolbar sticks at top:0; chip row and the
+        // table header stick right below it, at a height measured live so it
+        // stays correct as the toolbar wraps or chips are added/removed. ----
+        const toolbarEl = document.getElementById('filterToolbar');
+        const chipRowEl = document.getElementById('chipRow');
+        const theadRow = table.querySelector('thead tr');
+        function positionStickyRows() {
+            const toolbarH = toolbarEl.offsetHeight;
+            chipRowEl.style.top = toolbarH + 'px';
+            const chipH = chipRowEl.offsetHeight;
+            if (theadRow) {
+                Array.from(theadRow.children).forEach(function(th) {
+                    th.style.position = 'sticky';
+                    th.style.top = (toolbarH + chipH) + 'px';
+                    th.style.background = '#fafafa';
+                    th.style.zIndex = '35';
+                });
+            }
+        }
+        window.addEventListener('resize', positionStickyRows);
+
+        const pagePrevBtn = document.getElementById('pagePrev');
+        const pageNextBtn = document.getElementById('pageNext');
+        if (pagePrevBtn) pagePrevBtn.addEventListener('click', function() {
+            currentPage -= 1;
+            renderPage();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        if (pageNextBtn) pageNextBtn.addEventListener('click', function() {
+            currentPage += 1;
+            renderPage();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        // The sort module (a separate script block) calls this after
+        // reordering rows, so pagination reflects the new sort order too.
+        window.__refreshFilterView = applyFilters;
+
+        renderFacets();
+        applyFilters();
+        positionStickyRows();
     })();
 </script>
 {% endblock %}

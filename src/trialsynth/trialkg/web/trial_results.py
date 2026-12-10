@@ -21,6 +21,44 @@ __all__ = ["trial_results_blueprint"]
 
 _ENTITY_NAMESPACES = ["CHEBI", "MESH", "DOID", "EFO"]
 
+_STATUS_CLASSES = {
+    "RECRUITING": "active",
+    "NOT_YET_RECRUITING": "active",
+    "ENROLLING_BY_INVITATION": "active",
+    "ACTIVE_NOT_RECRUITING": "active",
+    "COMPLETED": "completed",
+    "APPROVED_FOR_MARKETING": "completed",
+    "AVAILABLE": "completed",
+    "TERMINATED": "terminated",
+    "WITHDRAWN": "terminated",
+    "SUSPENDED": "terminated",
+    "NO_LONGER_AVAILABLE": "terminated",
+    "WITHHELD": "unknown",
+    "UNKNOWN": "unknown",
+}
+
+
+def _status_class(status):
+    """Bucket a ClinicalTrials.gov status string into one of a handful of badge classes."""
+    if not status:
+        return "unknown"
+    return _STATUS_CLASSES.get(status.upper(), "unknown")
+
+
+_STATUS_LABELS = {
+    "active": "Active",
+    "completed": "Completed",
+    "terminated": "Terminated",
+    "unknown": "Unknown",
+}
+
+
+def _status_label(status):
+    """Short label matching the bucket _status_class puts the status in,
+    so e.g. RECRUITING and ACTIVE_NOT_RECRUITING (both "active") read the
+    same way instead of showing their distinct raw CT.gov text."""
+    return _STATUS_LABELS[_status_class(status)]
+
 trial_results_blueprint = flask.Blueprint(
     "trial_results", __name__, url_prefix="/trial-results"
 )
@@ -161,6 +199,9 @@ def _group_ct_ids(ct_rows):
             "nct": nct,
             "source_data_list": source_data_list,
             "tooltip": _nct_tooltip(source_data_list, grouped[nct]["meta"]),
+            "phase": grouped[nct]["meta"].get("phase"),
+            "status_class": _status_class(grouped[nct]["meta"].get("status")),
+            "status_label": _status_label(grouped[nct]["meta"].get("status")),
         }
         if any(
             _is_priority(e["source"], e["ref_type"]) for e in source_data_list
@@ -182,6 +223,7 @@ def _group_search_trials(trial_rows):
             grouped[nct] = {
                 "nct": nct,
                 "phase": None,
+                "status": row.get("status"),
                 "source_data_list": [],
                 "interventions_raw": [],
                 "conditions_raw": [],
@@ -215,6 +257,9 @@ def _group_search_trials(trial_rows):
             {
                 "nct": nct,
                 "phase": item["phase"],
+                "status": item["status"],
+                "status_class": _status_class(item["status"]),
+                "status_label": _status_label(item["status"]),
                 "source_data_list": item["source_data_list"],
                 "tags": _trial_tags(item["source_data_list"]),
                 "priority": priority,
@@ -261,6 +306,15 @@ def _processed_counts():
     return q.get_processed_counts()
 
 
+@lru_cache(maxsize=1)
+def _browse_topics():
+    # Same cache lifetime as _processed_counts: fixed until the app restarts.
+    return {
+        "top_conditions": q.get_top_conditions(limit=40),
+        "top_interventions": q.get_top_interventions(limit=40),
+    }
+
+
 def _search_page(**kwargs):
     return render_template(
         "trial_results/search.html", processed=_processed_counts(), **kwargs
@@ -275,7 +329,16 @@ def search():
         return _search_page(
             error=f"No trial result found for PMID {error_pmid}."
             if error_pmid
-            else None
+            else None,
+            **_browse_topics(),
+        )
+
+    entities = [e for e in request.form.getlist("entities") if e]
+    if entities:
+        rows = q.search_rows_for_entities(entities)
+        return _search_page(
+            gene_query=" + ".join(_label(e) for e in entities),
+            gene_results=_format_search_results(rows),
         )
 
     query = request.form.get("query", "").strip()
@@ -414,4 +477,5 @@ def result(pmid):
         result_ncts=result_ncts,
         other_ncts=other_ncts,
         trial_entities=trial_entities,
+        primary_nct=(result_ncts or other_ncts or [None])[0],
     )

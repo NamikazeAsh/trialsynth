@@ -984,6 +984,22 @@ def get_top_conditions(
 
 
 @query
+def get_top_interventions(
+    limit: Limit = 10, *, client: Neo4jClient
+) -> list[dict]:
+    """Return the interventions (drugs) with the most registry trials."""
+    return _rows(
+        client,
+        """\
+        MATCH (e:BioEntity)
+        WITH e, COUNT { (e)<-[:has_intervention]-() } AS trials WHERE trials > 0
+        RETURN e.id AS id, e.name AS name, trials
+        ORDER BY trials DESC, id LIMIT $limit""",
+        limit=limit,
+    )
+
+
+@query
 def search_by_meaning(
     text: MeaningText,
     limit: MeaningLimit = 10,
@@ -1050,8 +1066,9 @@ _SEARCH_ROW_TAIL = """\
          [x IN collect(DISTINCT {name: disease.name, id: disease.id})
           WHERE x.id IS NOT NULL] AS diseases
     RETURN r, p.id AS pub_id,
-           collect({nct: ct.id, phase: ct.phase, source: hp.source,
-                    ref_type: hp.ref_type, interventions: drugs,
+           collect({nct: ct.id, phase: ct.phase, status: ct.status,
+                    source: hp.source, ref_type: hp.ref_type,
+                    interventions: drugs,
                     conditions: diseases}) AS trial_rows"""
 
 
@@ -1111,6 +1128,41 @@ def search_rows_for_entity(entity: str, *, client: Neo4jClient) -> list[list]:
         """
         + _SEARCH_ROW_TAIL,
         entity=entity,
+    )
+
+
+@autoclient
+def search_rows_for_entities(
+    entities: list[str], *, client: Neo4jClient
+) -> list[list]:
+    """Return publication trial results of trials with every given entity
+    as a condition or intervention (dashboard multi-facet filtering).
+
+    Parameters
+    ----------
+    entities :
+        Condition and/or drug CURIEs, e.g. [mesh:D003924, mesh:D008687].
+        A trial must have each one as a condition or intervention.
+    client :
+        The Neo4j client; the shared client if not given.
+
+    Returns
+    -------
+    :
+        One row per trial result: the TrialResult node, its publication id
+        and its linked trials.
+    """
+    return client.query_tx(
+        """\
+        MATCH (ct:ClinicalTrial)
+        WHERE ALL(eid IN $entities WHERE EXISTS {
+            (ct)-[:has_condition|has_intervention]->(:BioEntity {id: eid})
+        })
+        MATCH (ct)-[hp:has_publication]->(p:Publication)
+              -[:has_trial_result]->(r:TrialResult)
+        """
+        + _SEARCH_ROW_TAIL,
+        entities=entities,
     )
 
 

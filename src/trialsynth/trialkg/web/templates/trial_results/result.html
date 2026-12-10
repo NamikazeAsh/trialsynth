@@ -6,138 +6,170 @@
 {{ super() }}
 <style>
     * { box-sizing: border-box; }
-    .trial-container { max-width: 1600px; margin: 50px auto; padding: 1rem; }
+    .trial-container { max-width: 1440px; margin: 40px auto; padding: 0 1.5rem 3rem; }
 
-    .study-header { background: #fff; border: 1px solid #dee2e6; padding: 1rem; margin-bottom: 1rem; }
-    .study-header h2 { margin: 0 0 0.5rem 0; font-size: 1.1rem; }
+    .back-link { font-size: 0.82rem; color: #1a5a8a; text-decoration: none; }
+    .back-link:hover { text-decoration: underline; }
 
-    .fields-grid {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 1.5rem;
+    .study-header { background: #fff; border: 1px solid #dee2e6; border-radius: 8px; padding: 1.1rem 1.3rem 0.95rem; margin: 0.75rem 0 1.1rem; box-shadow: 0 2px 10px rgba(26,47,74,0.05); }
+    .study-header h2 { margin: 0.4rem 0 0.5rem 0; font-size: 1.15rem; color: #1a2f4a; line-height: 1.4; }
+    .study-meta-line { font-size: 0.8rem; color: #666; }
+    .study-meta-line a { color: #1a5a8a; }
+
+    /* ---- summary strip: folded into the bottom of the header, not a separate card ---- */
+    .summary-strip { margin-top: 0.85rem; padding-top: 0.85rem; border-top: 1px solid #eee; display: flex; align-items: center; gap: 1.6rem; flex-wrap: wrap; }
+    .summary-strip .stat { font-size: 0.76rem; color: #777; }
+    .summary-strip .stat b { display: block; font-size: 0.92rem; color: #1a2f4a; font-weight: 700; }
+    .status-pill { display: inline-block; padding: 2px 10px; border-radius: 11px; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; white-space: nowrap; color: #fff; }
+    .status-pill-active { background: #1a5a8a; }
+    .status-pill-completed { background: #5c6b2e; }
+    .status-pill-terminated { background: #c0392b; }
+    .status-pill-unknown { background: #8a8a8a; }
+
+    /* ---- protocol banner: this paper describes a planned trial, not
+         completed results ---- */
+    .protocol-banner {
+        margin-top: 0.85rem; padding: 0.55rem 0.9rem; border-radius: 6px;
+        background: #fff6e0; border: 1px solid #f0dca0; color: #8a6d1a;
+        font-size: 0.8rem; display: flex; align-items: center; gap: 8px;
+    }
+    .protocol-banner b { font-weight: 700; }
+
+    /* ---- primary panels: Study Arms / Safety / Findings ---- */
+    .primary-grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 1.1rem; margin-bottom: 1.1rem; align-items: start; }
+    @media (max-width: 860px) { .primary-grid { grid-template-columns: 1fr; } }
+
+    .panel { background: #fff; border: 1px solid #dee2e6; border-radius: 8px; box-shadow: 0 2px 10px rgba(26,47,74,0.05); display: flex; flex-direction: column; overflow: hidden; }
+    .panel-header { padding: 0.65rem 1.1rem; font-weight: 700; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    .panel-body { padding: 0.9rem 1.1rem; max-height: 820px; overflow-y: auto; }
+
+    .panel-arms .panel-header { background: #e7f1f8; color: #1a5a8a; }
+    .section-label-safety { color: #8a3a3a; }
+    .panel-findings .panel-header { background: #e8f5e9; color: #2e6b33; }
+
+    .extraction { padding: 0.55rem 0.1rem; font-size: 0.86rem; border-bottom: 1px solid #f1f3f5; transition: background-color 150ms ease; }
+    .extraction:last-child { border-bottom: none; }
+    .extraction:hover { background-color: #fafbfc; }
+    /* a touch of each panel's accent color back on its own list rows */
+    .panel-arms .extraction { border-left: 2px solid #bcd4e6; padding-left: 0.6rem; }
+    .panel-findings .extraction { border-left: 2px solid #c7e3c9; padding-left: 0.6rem; }
+
+    .arm-result-card, .arm-safety-card, .trial-entity-card { border: 1px solid #eee; border-radius: 6px; background: #fff; margin-bottom: 0.75rem; }
+    .arm-result-card:last-child, .arm-safety-card:last-child, .trial-entity-card:last-child { margin-bottom: 0; }
+    .arm-result-card { border-left: 3px solid #7cb87f; }
+    .arm-safety-card { border-left: 3px solid #d98f8f; }
+    .trial-entity-card { border-left: 3px solid #8fb8d9; }
+
+    .arm-card-header { background: #fafbfc; padding: 6px 10px; font-weight: 700; font-size: 0.75rem; border-bottom: 1px solid #eee; color: #333; }
+    .arm-card-content { padding: 9px 10px; }
+
+    .cited-tag {
+        display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 9px;
+        font-size: 0.64rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em;
+        background: #f3e8d9; color: #8a6d1a; vertical-align: middle;
     }
 
-    .field { background: #fff; border: 1px solid #dee2e6; display: flex; flex-direction: column; }
-    .field-header { padding: 0.6rem 1rem; border-bottom: 1px solid #dee2e6; font-weight: 600; font-size: 0.8rem; text-transform: uppercase; color: #555; }
-    .field-content { padding: 1rem; max-height: 700px; overflow-y: auto; flex-grow: 1; }
-    .extraction { padding: 0.625rem 0.75rem; margin-bottom: 0.75rem; font-size: 0.875rem; border-left: 3px solid currentColor; background: #fafafa; }
+    .section-label { font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.02em; margin: 0.9rem 0 0.5rem; color: #8a94a3; }
+    .section-label:first-child { margin-top: 0; }
 
-    .field-arms .field-header { background: #e7f1f8; color: #1a5a8a; }
-    .field-results .field-header { background: #e8f5e9; color: #2e6b33; }
-    .field-safety .field-header { background: #fce8e8; color: #8a3a3a; }
-    .field-genetic .field-header { background: #fff8e6; color: #8a6d1a; }
-    .field-inclusion .field-header { background: #e8f4f0; color: #2a6b5a; }
-    .field-exclusion .field-header { background: #f3e8f4; color: #6b2a6b; }
-    .field-entities .field-header { background: #fafafa; color: #555; }
-    .field-entities .header-interventions { color: #1a5a8a; }
-    .field-entities .header-conditions { color: #2e6b33; }
+    .data-table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+    .data-table td { padding: 3px 0; border: none; font-size: 0.82rem; }
 
-    .arm-result-card { border: 1px solid #eee; background: #fff; margin-bottom: 1rem; border-left: 3px solid #2e6b33; }
-    .arm-safety-card { border: 1px solid #eee; background: #fff; margin-bottom: 1rem; border-left: 3px solid #8a3a3a; }
-    .trial-entity-card { border: 1px solid #eee; background: #fff; margin-bottom: 1rem; border-left: 3px solid #dee2e6; }
+    .arm-inline-metrics { margin-top: 0.5rem; padding-top: 0.45rem; border-top: 1px dashed #e2e6ea; }
+    .empty-state { color: #999; font-style: italic; font-size: 0.82rem; padding: 0.6rem 0; }
 
-    .entity-section-label { font-weight:bold; font-size:0.75rem; text-transform:uppercase; margin-bottom:6px; }
+    /* ---- source grouping (lightweight, used only where a field spans
+         multiple registry records besides the paper) ---- */
+    .source-chip { display: inline-flex; align-items: center; gap: 5px; margin: 0 0 0.6rem; font-size: 0.72rem; font-weight: 600; color: #8a94a3; }
+    .source-chip-section + .source-chip-section { margin-top: 1.1rem; padding-top: 1.1rem; border-top: 1px dashed #eee; }
+    .source-tag { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 0.66rem; font-weight: 700; text-transform: uppercase; color: #fff; }
+    .source-tag-pubmed { background: #326295; }
+    .source-tag-ctgov { background: #6b4c9a; }
+    .source-chip a { color: #8a94a3; font-weight: 600; }
+
+    /* ---- de-emphasized grounding references (raw CURIEs): a small reference
+         marker, same hover-to-reveal language as the evidence icons, instead
+         of always-visible inline monospace text ---- */
+    .curie-ref {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 14px; height: 14px; border-radius: 50%; margin-left: 4px;
+        background: #d3e3f0; color: #1a5a8a; font-size: 9px; font-weight: 700;
+        font-family: monospace; text-decoration: none; cursor: help; vertical-align: middle;
+        transition: background-color 150ms ease, color 150ms ease;
+    }
+    .curie-ref:hover { background: #1a5a8a; color: #fff; }
+    .entity-badge { display: inline-block; margin: 0 4px 4px 0; padding: 2px 9px; border-radius: 11px; font-size: 0.78rem; font-weight: 500; border: 1px solid transparent; line-height: 1.6; }
+    .entity-badge-intervention { background: #eef4fa; color: #1a5a8a; border-color: #d3e3f0; }
+    .entity-badge-condition { background: #eef5ee; color: #2e6b33; border-color: #d4e6d5; }
+    .entity-section-label { font-weight: 700; font-size: 0.72rem; text-transform: uppercase; margin: 0.6rem 0 6px; }
     .entity-section-label-intervention { color: #1a5a8a; }
     .entity-section-label-condition { color: #2e6b33; }
-    .extraction-intervention { color: #1a5a8a; }
-    .extraction-condition { color: #2e6b33; }
-    .arm-card-header { background: #fafafa; padding: 5px 10px; font-weight: bold; font-size: 0.75rem; border-bottom: 1px solid #eee; color: #333; }
-    .arm-card-content { padding: 8px 10px; }
 
-    .grounding-badge { display: inline-block; padding: 2px 8px; background: #ff4d4f; color: white !important; border-radius: 4px; font-family: monospace; font-size: 0.75rem; font-weight: bold; text-decoration: none; margin-left: 6px; }
-    .grounding-badge.grounding-badge-intervention { background: #1a5a8a; }
-    .grounding-badge.grounding-badge-condition { background: #2e6b33; }
-
-    .data-table { width: 100%; border-collapse: collapse; margin-top: 5px; }
-    .data-table td { padding: 3px 0; border: none; font-size: 0.8rem; }
-    .empty-state { color: #999; font-style: italic; font-size: 0.8rem; padding: 10px; text-align: center; }
-
+    /* ---- evidence / provenance markers: the core traceability feature.
+         Muted at rest so dozens of repeats don't compete for attention,
+         but still a clear, consistent, always-discoverable affordance. ---- */
     .evidence-wrap { display: inline-block; margin-left: 6px; }
     .evidence-icon, .nct-info-icon {
         display: inline-block; width: 14px; height: 14px; border-radius: 50%;
-        background: #1a5a8a; color: white; font-size: 10px; line-height: 14px;
+        background: #d3e3f0; color: #1a5a8a; font-size: 10px; line-height: 14px;
         text-align: center; cursor: help; font-weight: bold;
+        transition: background-color 150ms ease, color 150ms ease;
     }
+    .evidence-icon:hover, .nct-info-icon:hover { background: #1a5a8a; color: #fff; }
     .nct-info-icon { cursor: pointer; vertical-align: middle; margin: 0 2px 0 4px; }
 
-    .nct-id {
-        color: #1a5a8a;
-        cursor: help;
-        text-decoration: underline dotted;
-        text-underline-offset: 2px;
-    }
+    .nct-id { color: #1a5a8a; cursor: help; text-decoration: underline dotted; text-underline-offset: 2px; }
 
-    .other-nct-wrap { position: relative; font-size: 0.8rem; color: #666; margin-top: 0.35rem; }
+    .other-nct-wrap { position: relative; font-size: 0.8rem; color: #666; margin-top: 0.45rem; }
     .other-nct-panel {
-        display: none;
-        position: absolute;
-        left: 0;
-        top: 100%;
-        z-index: 20;
-        background: #fff;
-        border: 1px solid #dee2e6;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.12);
-        padding: 8px 12px;
-        margin-top: 4px;
-        min-width: 320px;
-        max-height: 280px;
-        overflow: auto;
+        display: none; position: absolute; left: 0; top: 100%; z-index: 20;
+        background: #fff; border: 1px solid #dee2e6; border-radius: 6px;
+        box-shadow: 0 6px 18px rgba(0,0,0,0.12); padding: 8px 12px; margin-top: 4px;
+        min-width: 320px; max-height: 280px; overflow: auto;
     }
     .other-nct-panel.open { display: block; }
     .other-nct-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
-    .other-nct-table th {
-        text-align: left; padding: 4px 8px 4px 0; color: #777; font-weight: 600;
-        border-bottom: 1px solid #eee;
-    }
+    .other-nct-table th { text-align: left; padding: 4px 8px 4px 0; color: #777; font-weight: 600; border-bottom: 1px solid #eee; }
     .other-nct-table td { padding: 4px 8px 4px 0; color: #333; }
     .nct-more {
-        display: inline-block;
-        padding: 0 6px;
-        background: #e7f1f8;
-        color: #1a5a8a;
-        border-radius: 3px;
-        font-size: 0.75rem;
-        font-weight: 600;
-        cursor: pointer;
-        border: none;
-        line-height: 1.4;
+        display: inline-block; padding: 0 6px; background: #e7f1f8; color: #1a5a8a;
+        border-radius: 3px; font-size: 0.75rem; font-weight: 600; cursor: pointer;
+        border: none; line-height: 1.4; transition: background-color 150ms ease;
     }
-
-    .source-header {
-        display: flex; align-items: center; gap: 6px;
-        margin: 0 0 8px 0; padding-bottom: 4px;
-        border-bottom: 1px dashed #dee2e6;
-        font-size: 0.75rem; font-weight: 600; color: #555;
-    }
-    .source-section + .source-section { margin-top: 1.25rem; }
-    .source-tag {
-        display: inline-block; padding: 1px 6px; border-radius: 3px;
-        font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: #fff;
-    }
-    .source-tag-pubmed { background: #326295; }
-    .source-tag-ctgov { background: #6b4c9a; }
-    .source-header a { color: #1a5a8a; font-weight: normal; }
+    .nct-more:hover { background: #d3e3f0; }
 
     .floating-evidence-tooltip {
-        display: none;
-        position: fixed;
-        z-index: 9999;
-        max-width: 420px;
-        min-width: 280px;
-        background: #1f2937;
-        color: #fff;
-        padding: 10px 12px;
-        border-radius: 6px;
-        box-shadow: 0 6px 18px rgba(0,0,0,0.2);
-        font-size: 0.76rem;
-        line-height: 1.45;
+        display: none; position: fixed; z-index: 9999; max-width: 420px; min-width: 280px;
+        background: #1f2937; color: #fff; padding: 10px 12px; border-radius: 6px;
+        box-shadow: 0 6px 18px rgba(0,0,0,0.2); font-size: 0.76rem; line-height: 1.45;
         white-space: pre-line;
     }
+
+    /* ---- cross-panel arm highlighting ---- */
+    .arm-name-click { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 2px; transition: color 150ms ease; }
+    .arm-name-click:hover { color: #1a5a8a; }
+    .arm-name-click.arm-name-active { color: #b8860b; }
+    .arm-result-card.cross-highlight, .arm-safety-card.cross-highlight { outline: 2px solid #ffb800; background: #fffbe6; }
+    .arm-result-card.cross-dim, .arm-safety-card.cross-dim { opacity: 0.4; }
+
+    /* ---- secondary (auxiliary) card: criteria / genetic markers / entities ---- */
+    .aux-card { background: #fff; border: 1px solid #dee2e6; border-radius: 8px; box-shadow: 0 2px 10px rgba(26,47,74,0.05); overflow: hidden; }
+    .aux-tabs { display: flex; gap: 4px; padding: 0.9rem 1.2rem 0; border-bottom: 1px solid #eee; }
+    .aux-tab { background: none; border: none; padding: 0 2px 9px 2px; margin-right: 24px; font-size: 0.82rem; font-weight: 600; color: #8a94a3; cursor: pointer; border-bottom: 2px solid transparent; font-family: inherit; transition: color 150ms ease, border-color 150ms ease; }
+    .aux-tab:hover { color: #1a5a8a; }
+    .aux-tab.active { color: #1a5a8a; border-bottom-color: #1a5a8a; }
+    .aux-body { padding: 1.1rem 1.2rem; }
+    .aux-panel { display: none; }
+    .aux-panel.active { display: block; }
+    .criteria-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 760px) { .criteria-cols { grid-template-columns: 1fr; } }
+    .criteria-col-title { font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.02em; color: #8a94a3; margin-bottom: 0.6rem; }
 </style>
 {% endblock %}
 
 {% block main %}
 {% set other_visible = 3 %}
+{% set has_multiple_sources = sources | length > 1 %}
 
 {% macro nct_link(item) -%}
 <a href="https://clinicaltrials.gov/study/{{ item.nct }}"
@@ -146,8 +178,8 @@
    target="_blank">{{ item.nct }}</a>
 {%- endmacro %}
 
-{% macro source_header(src) -%}
-<div class="source-header">
+{% macro source_chip(src) -%}
+<div class="source-chip">
     <span class="source-tag source-tag-{{ src.kind }}">{{ src.label }}</span>
     {% if src.nct_item %}{{ nct_link(src.nct_item) }}{% else %}<a href="{{ src.url }}" target="_blank">PMID {{ src.record_id }}</a>{% endif %}
 </div>
@@ -165,7 +197,7 @@
 <table class="data-table">
     {% for m in metrics %}
     <tr>
-        <td>{{ m.data.get("name", "") }} {{ evidence(m.data.get("source_sentence", "")) }}</td>
+        <td>{{ m.data.get("name", "") }}{% if m.data.get("cited") %}<span class="cited-tag">cited</span>{% endif %} {{ evidence(m.data.get("source_sentence", "")) }}</td>
         <td style="text-align:right; font-weight:600;">{{ m.data.get("value_text", "") }}</td>
     </tr>
     {% endfor %}
@@ -186,12 +218,13 @@
 
 <div class="trial-container">
 
+    <a href="{{ url_for('trial_results.search') }}" class="back-link">&larr; Back to results</a>
+
     {# --- Header --- #}
     <div class="study-header">
-        <a href="{{ url_for('trial_results.search') }}" style="float:right; font-size:0.8rem; color:#555; margin-right:1rem;">← Back</a>
         <h2>{{ result.data.get("study_info", "Trial Result") }}</h2>
-        <div style="font-size:0.8rem; color:#666;">
-            PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/{{ pmid }}/" target="_blank" style="color:#1a5a8a;">{{ pmid }}</a>
+        <div class="study-meta-line">
+            PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/{{ pmid }}/" target="_blank">{{ pmid }}</a>
             {% if result_ncts %} | Result registry ID:
                 {% for item in result_ncts %}
                     {{ nct_link(item) }}{% if not loop.last %}, {% endif %}
@@ -222,8 +255,8 @@
                             {% for source_data in item.source_data_list %}
                             <tr>
                                 <td>{{ nct_link(item) }}</td>
-                                <td>{{ source_data.source or "—" }}</td>
-                                <td>{{ source_data.ref_type or "—" }}</td>
+                                <td>{{ source_data.source or "N/A" }}</td>
+                                <td>{{ source_data.ref_type or "N/A" }}</td>
                             </tr>
                             {% endfor %}
                         {% endfor %}
@@ -232,22 +265,42 @@
             </div>
         </div>
         {% endif %}
+
+        {% if primary_nct %}
+        <div class="summary-strip">
+            <span class="status-pill status-pill-{{ primary_nct.status_class }}">{{ primary_nct.status_label }}</span>
+            {% if primary_nct.phase %}<div class="stat">Phase<b>{{ primary_nct.phase }}</b></div>{% endif %}
+            <div class="stat">Registry<b>{{ nct_link(primary_nct) }}</b></div>
+        </div>
+        {% endif %}
+
+        {% if result.data.get("protocol") %}
+        <div class="protocol-banner">
+            <b>Study protocol:</b> this paper describes the trial's planned design and methodology. Any comparisons below marked <span class="cited-tag">cited</span> are quoted from an earlier study, not this trial's own results.
+        </div>
+        {% endif %}
     </div>
 
-    {# --- Panel grid: each panel is grouped by source (PubMed, ClinicalTrials.gov) --- #}
-    <div class="fields-grid">
+    {# --- Primary panels: the trial's story (setup + safety, then findings).
+         Safety lives as a sub-section of Study Arms rather than its own
+         column: across the dataset it's empty ~88% of the time, so giving
+         it equal column width created a near-empty box next to a usually
+         much richer Overall Findings column. --- #}
+    {% set pubmed_src = sources[0] %}
+    <div class="primary-grid">
 
-        {# 1. Study Arms #}
-        <div class="field field-arms">
-            <div class="field-header">Study Arms</div>
-            <div class="field-content">
+        {# 1. Study Arms (+ nested Safety & Adverse Events) #}
+        <div class="panel panel-arms">
+            <div class="panel-header">Study Arms</div>
+            <div class="panel-body">
                 {% for src in sources %}
-                <div class="source-section">
-                    {{ source_header(src) }}
+                <div class="{{ 'source-chip-section' if not loop.first }}">
+                    {% if has_multiple_sources %}{{ source_chip(src) }}{% endif %}
                     {% for entry in src.arms_data %}
                         {% set arm = entry.arm %}
                         <div class="extraction">
-                            <strong>{{ arm.data.get("arm_name", "Unknown Arm") }}</strong>
+                            {% set arm_id = arm.db_ns ~ ':' ~ arm.db_id %}
+                            <strong class="arm-name-click" data-arm-id="{{ arm_id }}" onclick='setArmHighlight({{ arm_id | tojson }}, event)'>{{ arm.data.get("arm_name", "Unknown Arm") }}</strong>
                             {% if arm.data.get("n") is not none %}<small>(n={{ arm.data.get("n") }})</small>{% endif %}
                             {% if arm.data.get("arm_type") %}<small>· {{ arm.data.get("arm_type") }}</small>{% endif %}
                             {{ evidence(arm.data.get("source_sentence", "")) }}
@@ -255,10 +308,13 @@
                             <div style="font-size:0.8rem; margin-top:5px; color:#555;">
                                 {{ arm.data.get("dosage") or "No dosage specified" }}
                             </div>
+                            {% if entry.metrics %}
+                            <div class="arm-inline-metrics">{{ metrics_table(entry.metrics) }}</div>
+                            {% endif %}
                         </div>
                     {% endfor %}
                     {% if src.as_run_arms %}
-                        <div class="entity-section-label" style="margin-top:10px; color:#555;">As-run groups</div>
+                        <div class="section-label">As-run groups</div>
                         {% for a in src.as_run_arms %}
                         <div class="extraction">
                             <strong>{{ a.data.get("group_label", "Group") }}</strong>
@@ -274,99 +330,105 @@
                     {% endif %}
                 </div>
                 {% endfor %}
+
+                <div class="section-label section-label-safety">Safety &amp; Adverse Events</div>
+                {% set arms_with_aes = pubmed_src.arms_data | selectattr("adverse_events") | list %}
+                {% for entry in arms_with_aes %}
+                    <div class="arm-safety-card" data-arm-id="{{ entry.arm.db_ns }}:{{ entry.arm.db_id }}">
+                        <div class="arm-card-header">{{ entry.arm.data.get("arm_name", "Arm") }}</div>
+                        <div class="arm-card-content">
+                            <table class="data-table">
+                                {% for ae in entry.adverse_events %}
+                                <tr>
+                                    <td>{{ ae.data.get("event_name", "") }} {{ evidence(ae.data.get("source_sentence", "")) }}</td>
+                                    <td style="text-align:right; font-weight:600;">{{ ae.data.get("value_text", "") }}</td>
+                                </tr>
+                                {% endfor %}
+                            </table>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="empty-state">No adverse events extracted.</div>
+                {% endfor %}
             </div>
         </div>
 
-        {# 2. Safety & Adverse Events #}
-        <div class="field field-safety">
-            <div class="field-header">Safety &amp; Adverse Events</div>
-            <div class="field-content">
-                {% for src in sources if src.kind == "pubmed" %}
-                <div class="source-section">
-                    {{ source_header(src) }}
-                    {% set arms_with_aes = src.arms_data | selectattr("adverse_events") | list %}
-                    {% for entry in arms_with_aes %}
-                        <div class="arm-safety-card">
-                            <div class="arm-card-header">{{ entry.arm.data.get("arm_name", "Arm") }}</div>
-                            <div class="arm-card-content">
-                                <table class="data-table">
-                                    {% for ae in entry.adverse_events %}
-                                    <tr>
-                                        <td>{{ ae.data.get("event_name", "") }} {{ evidence(ae.data.get("source_sentence", "")) }}</td>
-                                        <td style="text-align:right; font-weight:600;">{{ ae.data.get("value_text", "") }}</td>
-                                    </tr>
-                                    {% endfor %}
-                                </table>
-                            </div>
-                        </div>
-                    {% else %}
-                        <div class="empty-state">No adverse events extracted.</div>
+        {# 3. Overall Findings: results that span arms, not any single arm's
+             own data (which now lives inline on its arm, in Study Arms) #}
+        <div class="panel panel-findings">
+            <div class="panel-header">Overall Findings</div>
+            <div class="panel-body">
+                {% if pubmed_src.comparisons_data %}
+                <div class="section-label">Statistical Comparisons</div>
+                    {% for entry in pubmed_src.comparisons_data %}
+                    <div class="arm-result-card">
+                        <div class="arm-card-header">{{ entry.comparison.data.get("comparison_name", "Comparison") }}{% if entry.comparison.data.get("cited") %}<span class="cited-tag">cited</span>{% endif %}</div>
+                        {% if entry.metrics %}
+                        <div class="arm-card-content">{{ metrics_table(entry.metrics) }}</div>
+                        {% else %}
+                        <div class="empty-state">No metrics extracted.</div>
+                        {% endif %}
+                    </div>
                     {% endfor %}
-                </div>
-                {% endfor %}
+                {% endif %}
+
+                {% if pubmed_src.outcomes %}
+                <div class="section-label">Outcomes</div>
+                    {% for o in pubmed_src.outcomes %}
+                    <div class="extraction">
+                        {{ o.data.get("text", "") }} {{ evidence(o.data.get("evidence_text", "")) }}
+                    </div>
+                    {% endfor %}
+                {% endif %}
+
+                {% if not pubmed_src.comparisons_data and not pubmed_src.outcomes %}
+                    <div class="empty-state">No comparisons or outcomes extracted.</div>
+                {% endif %}
             </div>
         </div>
 
-        {# 3. Findings #}
-        <div class="field field-results">
-            <div class="field-header">Findings</div>
-            <div class="field-content">
-                {% for src in sources if src.kind == "pubmed" %}
-                <div class="source-section">
-                    {{ source_header(src) }}
-                    {% set arms_with_metrics = src.arms_data | selectattr("metrics") | list %}
-                    {% if arms_with_metrics %}
-                    <div style="margin:0 0 10px 0; font-weight:bold; font-size:0.75rem; color:#2e6b33; text-transform:uppercase;">Arm Metrics</div>
-                        {% for entry in arms_with_metrics %}
-                        <div class="arm-result-card">
-                            <div class="arm-card-header">{{ entry.arm.data.get("arm_name", "Arm") }}</div>
-                            <div class="arm-card-content">{{ metrics_table(entry.metrics) }}</div>
-                        </div>
-                        {% endfor %}
-                    {% endif %}
+    </div>
 
-                    {% if src.comparisons_data %}
-                    <div style="margin:15px 0 10px 0; font-weight:bold; font-size:0.75rem; color:#2e6b33; text-transform:uppercase;">Statistical Comparisons</div>
-                        {% for entry in src.comparisons_data %}
-                        <div class="arm-result-card">
-                            <div class="arm-card-header">{{ entry.comparison.data.get("comparison_name", "Comparison") }}</div>
-                            {% if entry.metrics %}
-                            <div class="arm-card-content">{{ metrics_table(entry.metrics) }}</div>
-                            {% else %}
-                            <div class="empty-state">No metrics extracted.</div>
-                            {% endif %}
-                        </div>
-                        {% endfor %}
-                    {% endif %}
-
-                    {% if src.outcomes %}
-                    <div style="margin:15px 0 10px 0; font-weight:bold; font-size:0.75rem; color:#2e6b33; text-transform:uppercase;">Outcomes</div>
-                        {% for o in src.outcomes %}
-                        <div class="extraction">
-                            {{ o.data.get("text", "") }} {{ evidence(o.data.get("evidence_text", "")) }}
-                        </div>
-                        {% endfor %}
-                    {% endif %}
-
-                    {% if not arms_with_metrics and not src.comparisons_data and not src.outcomes %}
-                        <div class="empty-state">No findings extracted.</div>
-                    {% endif %}
-                </div>
-                {% endfor %}
-            </div>
+    {# --- Secondary: eligibility criteria, genetic markers, entities (progressive disclosure) --- #}
+    <div class="aux-card">
+        <div class="aux-tabs">
+            <button type="button" class="aux-tab active" data-aux-tab="criteria">Eligibility Criteria</button>
+            <button type="button" class="aux-tab" data-aux-tab="genetic">Genetic Markers</button>
+            <button type="button" class="aux-tab" data-aux-tab="entities">Interventions &amp; Conditions</button>
         </div>
+        <div class="aux-body">
 
-        {# 4. Genetic Markers #}
-        <div class="field field-genetic">
-            <div class="field-header">Genetic Markers</div>
-            <div class="field-content">
+            <div class="aux-panel active" data-aux-panel="criteria">
+                <div class="criteria-cols">
+                    <div>
+                        <div class="criteria-col-title">Inclusion</div>
+                        {% for src in sources %}
+                        <div class="{{ 'source-chip-section' if not loop.first }}">
+                            {% if has_multiple_sources %}{{ source_chip(src) }}{% endif %}
+                            {{ criteria_list(src.inclusion, "No inclusion criteria identified.") }}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div>
+                        <div class="criteria-col-title">Exclusion</div>
+                        {% for src in sources %}
+                        <div class="{{ 'source-chip-section' if not loop.first }}">
+                            {% if has_multiple_sources %}{{ source_chip(src) }}{% endif %}
+                            {{ criteria_list(src.exclusion, "No exclusion criteria identified.") }}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="aux-panel" data-aux-panel="genetic">
                 {% for src in sources %}
-                <div class="source-section">
-                    {{ source_header(src) }}
+                <div class="{{ 'source-chip-section' if not loop.first }}">
+                    {% if has_multiple_sources %}{{ source_chip(src) }}{% endif %}
                     {% for g in src.genes %}
                     {% set gid = g.db_ns ~ ":" ~ g.db_id %}
                     <div class="extraction">
-                        {% if g.data.get("name") %}{{ g.data.get("name") }} {% endif %}<a href="https://bioregistry.io/{{ gid }}" target="_blank" class="grounding-badge">{{ gid }}</a>
+                        {% if g.data.get("name") %}{{ g.data.get("name") }}{% endif %}<a href="https://bioregistry.io/{{ gid }}" target="_blank" class="curie-ref" data-evidence="{{ gid }}">i</a>
                     </div>
                     {% else %}
                     <div class="empty-state">No biomarkers identified.</div>
@@ -374,40 +436,8 @@
                 </div>
                 {% endfor %}
             </div>
-        </div>
 
-        {# 5. Inclusion Criteria #}
-        <div class="field field-inclusion">
-            <div class="field-header">Inclusion Criteria</div>
-            <div class="field-content">
-                {% for src in sources %}
-                <div class="source-section">
-                    {{ source_header(src) }}
-                    {{ criteria_list(src.inclusion, "No inclusion criteria identified.") }}
-                </div>
-                {% endfor %}
-            </div>
-        </div>
-
-        {# 6. Exclusion Criteria #}
-        <div class="field field-exclusion">
-            <div class="field-header">Exclusion Criteria</div>
-            <div class="field-content">
-                {% for src in sources %}
-                <div class="source-section">
-                    {{ source_header(src) }}
-                    {{ criteria_list(src.exclusion, "No exclusion criteria identified.") }}
-                </div>
-                {% endfor %}
-            </div>
-        </div>
-
-        {# 7. Interventions & Conditions #}
-        <div class="field field-entities">
-            <div class="field-header">
-                <span class="header-interventions">Interventions</span> &amp; <span class="header-conditions">Conditions</span>
-            </div>
-            <div class="field-content">
+            <div class="aux-panel" data-aux-panel="entities">
                 {% if trial_entities %}
                     {% for entry in trial_entities %}
                         <div class="trial-entity-card">
@@ -417,19 +447,15 @@
                                 <div class="entity-section-label entity-section-label-intervention">Interventions</div>
                                 {% for d in entry.drugs %}
                                 {% set did = d.db_ns ~ ":" ~ d.db_id %}
-                                <div class="extraction extraction-intervention">
-                                    {% if d.data.get("name") %}{{ d.data.get("name") }} {% endif %}<a href="https://bioregistry.io/{{ did }}" target="_blank" class="grounding-badge grounding-badge-intervention">{{ did }}</a>
-                                </div>
+                                <span class="entity-badge entity-badge-intervention">{{ d.data.get("name") or did }}</span><a href="https://bioregistry.io/{{ did }}" target="_blank" class="curie-ref" data-evidence="{{ did }}">i</a>
                                 {% endfor %}
                                 {% endif %}
 
                                 {% if entry.diseases %}
-                                <div class="entity-section-label entity-section-label-condition" style="margin-top: {% if entry.drugs %}12px{% else %}0{% endif %};">Conditions</div>
+                                <div class="entity-section-label entity-section-label-condition">Conditions</div>
                                 {% for d in entry.diseases %}
                                 {% set did = d.db_ns ~ ":" ~ d.db_id %}
-                                <div class="extraction extraction-condition">
-                                    {% if d.data.get("name") %}{{ d.data.get("name") }} {% endif %}<a href="https://bioregistry.io/{{ did }}" target="_blank" class="grounding-badge grounding-badge-condition">{{ did }}</a>
-                                </div>
+                                <span class="entity-badge entity-badge-condition">{{ d.data.get("name") or did }}</span><a href="https://bioregistry.io/{{ did }}" target="_blank" class="curie-ref" data-evidence="{{ did }}">i</a>
                                 {% endfor %}
                                 {% endif %}
 
@@ -443,9 +469,10 @@
                 <div class="empty-state">No intervention or condition data.</div>
                 {% endif %}
             </div>
-        </div>
 
+        </div>
     </div>
+
 </div>
 
 <div id="floating-evidence-tooltip" class="floating-evidence-tooltip"></div>
@@ -456,7 +483,7 @@
 <script>
     const tooltip = document.getElementById('floating-evidence-tooltip');
     const margin = 12;
-    const tooltipSelector = '.evidence-icon, .nct-id';
+    const tooltipSelector = '.evidence-icon, .nct-id, .curie-ref';
 
     function positionTooltip(evt) {
         const rect = tooltip.getBoundingClientRect();
@@ -507,6 +534,33 @@
         if (!otherPanel || !otherPanel.classList.contains('open')) return;
         if (otherPanel.contains(evt.target) || evt.target.closest('[data-other-nct-toggle]')) return;
         otherPanel.classList.remove('open');
+    });
+
+    let highlightedArmId = null;
+    function setArmHighlight(armId, evt) {
+        if (evt) { evt.stopPropagation(); }
+        highlightedArmId = (highlightedArmId === armId) ? null : armId;
+        document.querySelectorAll('.arm-safety-card[data-arm-id]').forEach(function(el) {
+            const match = el.dataset.armId === highlightedArmId;
+            el.classList.toggle('cross-highlight', highlightedArmId !== null && match);
+            el.classList.toggle('cross-dim', highlightedArmId !== null && !match);
+        });
+        document.querySelectorAll('.arm-name-click').forEach(function(el) {
+            el.classList.toggle('arm-name-active', el.dataset.armId === highlightedArmId);
+        });
+    }
+
+    const auxTabs = document.querySelectorAll('.aux-tab');
+    const auxPanels = document.querySelectorAll('.aux-panel');
+    auxTabs.forEach(function(tab) {
+        tab.addEventListener('click', function() {
+            auxTabs.forEach(function(t) { t.classList.remove('active'); });
+            tab.classList.add('active');
+            const key = tab.dataset.auxTab;
+            auxPanels.forEach(function(p) {
+                p.classList.toggle('active', p.dataset.auxPanel === key);
+            });
+        });
     });
 </script>
 {% endblock %}
