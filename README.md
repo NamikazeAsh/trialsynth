@@ -57,6 +57,34 @@ Users can run all the suite of full system tests on their computers via the comp
 ./test_e2e.sh
 ```
 
+## trialkg
+
+Clinical trial results graph served at trials.indra.bio, in
+`src/trialsynth/trialkg`. `python -m trialsynth.release build` writes a release
+folder; trialkg loads it into Neo4j and serves it.
+
+The web app (gunicorn, port 8000) serves the trial results page
+(`/trial-results`) and the REST API (`/api/trials`, `/api/trials/<id>`,
+`/api/results/<id>/arms`, ...; docs at `/openapi`). Every API route reads through
+one function in `trialsynth/trialkg/db/queries.py`.
+
+```bash
+docker compose -f docker/docker-compose.yml up -d --build          # run Neo4j + app
+python -m trialsynth.trialkg.db.load ~/.data/trialsynth/releases/<release_id>   # load a release
+# web: http://localhost:8000
+```
+
+Loading replaces the whole database and restarts the app; to roll back, load
+the previous release. Settings are read with pystow: set
+`TRIALSYNTH_NEO4J_URL`, `TRIALSYNTH_NEO4J_USER`, `TRIALSYNTH_NEO4J_PASSWORD`
+and `TRIALSYNTH_EMBED_MODEL`, or the same keys (`neo4j_url`, ...) under
+`[trialsynth]` in `~/.config/trialsynth.ini`. The release builder and the
+loader both use `embed_model`, and the loader refuses a release embedded with
+another model.
+
+Development: install the `trialkg` dependency group, then
+`python -m trialsynth.trialkg.web.app --debug`.
+
 ## References
 
 [Test-driven development](https://tidyfirst.substack.com/p/canon-tdd)

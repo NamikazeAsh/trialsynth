@@ -14,11 +14,10 @@ authors = [
   { name = "Jim Sheldon", email = "5619539+jim-sheldon@users.noreply.github.com" },
 ]
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = "BSD-2-Clause"
 classifiers = [
   "Programming Language :: Python",
-  "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
 ]
@@ -58,8 +57,8 @@ trialkg = [
 ]
 llm = [
   "boto3",
-  "indra_db (~=0.1.0)",
-  "indra_db_lite (~=0.1.0)",
+  "indra_db",
+  "indra_db_lite",
 ]
 
 
@@ -67,8 +66,13 @@ llm = [
 # bundles CUDA.
 [tool.uv.sources]
 torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+indra_db = { git = "https://github.com/gyorilab/indra_db.git" }
+indra_db_lite = { git = "https://github.com/gyorilab/indra_db_lite.git" }
 
 [[tool.uv.index]]
 name = "pytorch-cpu"
 url = "https://download.pytorch.org/whl/cpu"
 explicit = true
+
+[tool.uv]
+build-constraint-dependencies = ["setuptools<81"]
