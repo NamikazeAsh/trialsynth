@@ -11,7 +11,9 @@ services:
       - neo4jdata:/data
 
   app:
-    build: ..
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
     image: trialkg:latest
     command:
       [
