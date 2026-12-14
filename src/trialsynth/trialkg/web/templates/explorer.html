@@ -30,6 +30,8 @@
   #combined.finding .capped:not(.expanded) > .table-responsive > table > tbody > .extra:not(.miss):not(details.paper *) { display: revert; }
   .capped > .show-all { vertical-align: baseline; margin: 0 .5rem .5rem 0; }
   #search-wrap { position: relative; flex: 1 1 320px; max-width: 760px; }
+  .chart-find { position: relative; }
+  .chart-find .list-group { position: absolute; left: 0; right: 0; top: 100%; z-index: 1040; max-height: 40vh; overflow-y: auto; }
   #suggest { position: absolute; left: 0; right: 0; top: 100%; z-index: 1050; max-height: 60vh; overflow-y: auto; }
   @media (min-width: 992px) {
     #sidebar { position: sticky; top: 72px; max-height: calc(100vh - 84px); overflow-y: auto; }
@@ -160,6 +162,18 @@
             <div id="tiles" class="d-flex flex-wrap gap-2 mb-3 stats-part"></div>
             <div id="stats-error"></div>
             <div class="row g-3">
+              <div class="col-lg-4 stats-part"><h2 class="h6 small fw-semibold mb-1">Countries with the most trials</h2>
+                <div class="chart-box tall"><canvas id="c-countries"></canvas></div></div>
+              <div class="col-lg-4 stats-part"><h2 class="h6 small fw-semibold mb-1">Most studied conditions</h2>
+                <div class="chart-box tall"><canvas id="c-conditions"></canvas></div>
+                <div class="chart-find mt-1"><input type="search" class="form-control form-control-sm" data-role="condition"
+                  placeholder="Find another condition" aria-label="Find a condition to filter by" autocomplete="off">
+                  <div class="list-group shadow d-none"></div></div></div>
+              <div class="col-lg-4 stats-part"><h2 class="h6 small fw-semibold mb-1">Most tested drugs</h2>
+                <div class="chart-box tall"><canvas id="c-drugs"></canvas></div>
+                <div class="chart-find mt-1"><input type="search" class="form-control form-control-sm" data-role="drug"
+                  placeholder="Find another drug" aria-label="Find a drug to filter by" autocomplete="off">
+                  <div class="list-group shadow d-none"></div></div></div>
               <div class="col-md-4"><h2 class="h6 small fw-semibold mb-1">Phase</h2>
                 <div class="chart-box"><canvas id="c-phase"></canvas></div></div>
               <div class="col-md-4"><h2 class="h6 small fw-semibold mb-1">Status</h2>
@@ -169,12 +183,6 @@
               <div class="col-12 stats-part"><h2 class="h6 small fw-semibold mb-1">Trials by start year</h2>
                 <div class="chart-box"><canvas id="c-years"></canvas></div>
                 <div id="years-note" class="small text-muted"></div></div>
-              <div class="col-lg-4 stats-part"><h2 class="h6 small fw-semibold mb-1">Countries with the most trials</h2>
-                <div class="chart-box tall"><canvas id="c-countries"></canvas></div></div>
-              <div class="col-lg-4 stats-part"><h2 class="h6 small fw-semibold mb-1">Most studied conditions</h2>
-                <div class="chart-box tall"><canvas id="c-conditions"></canvas></div></div>
-              <div class="col-lg-4 stats-part"><h2 class="h6 small fw-semibold mb-1">Most tested drugs</h2>
-                <div class="chart-box tall"><canvas id="c-drugs"></canvas></div></div>
             </div>
           </div>
         </details>
@@ -1957,6 +1965,32 @@ $("search-wrap").addEventListener("focusout", e => {
 });
 $("suggest").addEventListener("mousedown", e => { if (e.target.closest("button")) e.preventDefault(); });
 document.addEventListener("mousedown", e => { if (!$("search-wrap").contains(e.target)) hideSuggest(); });
+
+// Below the top conditions and drugs: find one past the top ten and filter by it.
+for (const box of document.querySelectorAll(".chart-find")) {
+  const input = box.querySelector("input"), list = box.querySelector(".list-group"), role = input.dataset.role;
+  let timer, seq = 0;
+  const hide = () => { clearTimeout(timer); seq++; list.classList.add("d-none"); };
+  input.addEventListener("input", () => {
+    hide();
+    const text = input.value.trim(), mine = ++seq;
+    if (text.length < 2) return;
+    timer = setTimeout(async () => {
+      const hits = (await api("entities", {text, limit: 20}).catch(() => [])).filter(e => e[`${role}s`]).slice(0, 8);
+      if (mine !== seq || document.activeElement !== input) return;
+      list.innerHTML = hits.length ? hits.map(e => `<button type="button" class="list-group-item list-group-item-action small"
+          data-kind="${role}" data-id="${esc(e.id)}" data-name="${esc(e.name)}">${esc(e.name)}
+          <span class="text-muted">${esc(e.id)} · ${e[`${role}s`].toLocaleString()} trials overall</span></button>`).join("")
+        : `<div class="list-group-item small text-muted">No ${role} matches</div>`;
+      list.classList.remove("d-none");
+    }, 250);
+  });
+  input.addEventListener("keydown", e => { if (e.key === "Escape") hide(); });
+  input.addEventListener("blur", hide);
+  // Pressing a match keeps focus in the box, so the click lands before blur hides the list.
+  list.addEventListener("mousedown", e => e.preventDefault());
+  list.addEventListener("click", e => { if (e.target.closest("button")) { input.value = ""; hide(); } });
+}
 
 // ---------- one delegated click handler ----------
 
