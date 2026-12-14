@@ -1,0 +1,132 @@
+/* ======================================================================
+   Shared "trial card" design system, used by both the single-paper
+   result page (trial_results/result.html) and the trial explorer
+   (explorer.html).
+
+   Color system:
+   - Arm identity: a qualitative (categorical) palette -- blue, purple,
+     teal, amber, slate -- deliberately excluding green/red, which are
+     reserved for favorable/unfavorable below. Arm color means "which
+     column am I reading", nothing more.
+   - Effect direction: green = favorable, red = unfavorable. Used only
+     in the comparisons section, and only when a direction was actually
+     read from the data (never guessed).
+   - Everything structural (labels, borders, section headers) stays
+     neutral gray, so the two meaningful colors above actually stand
+     out instead of competing with decoration.
+   ====================================================================== */
+
+.section-heading { font-weight: 700; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; color: #555; margin: 0 0 0.6rem; }
+
+/* ---- side-by-side arm cards ---- */
+.arm-cards-row { display: flex; align-items: stretch; gap: 1rem; overflow-x: auto; padding-bottom: 6px; margin-bottom: 1.3rem; }
+.arm-card-col {
+    flex: 1 1 260px; min-width: 250px; max-width: 340px; background: #fff;
+    border: 1px solid #dee2e6; border-radius: 10px; box-shadow: 0 2px 10px rgba(26,47,74,0.06);
+    overflow: hidden; display: flex; flex-direction: column;
+    transition: opacity 150ms ease, box-shadow 150ms ease;
+}
+.arm-card-head { padding: 0.9rem 1.1rem 0.85rem; min-height: 92px; color: #fff; cursor: pointer; }
+.arm-card-name { font-weight: 700; font-size: 0.96rem; line-height: 1.35; text-decoration: underline dotted; text-underline-offset: 3px; }
+.arm-card-n-badge {
+    display: inline-block; margin-top: 8px; padding: 2px 9px; border-radius: 9px;
+    background: rgba(255,255,255,0.22); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.02em;
+}
+.arm-card-dosage { font-size: 0.76rem; font-weight: 400; color: rgba(255,255,255,0.92); line-height: 1.5; margin-top: 7px; }
+.arm-card-body { padding: 0.9rem 1rem; flex-grow: 1; }
+
+.arm-hue-0 .arm-card-head { background: #1a5a8a; } .arm-hue-0 .arm-card-body { background: #f6fafd; }
+.arm-hue-1 .arm-card-head { background: #6b4c9a; } .arm-hue-1 .arm-card-body { background: #f9f7fc; }
+.arm-hue-2 .arm-card-head { background: #1a7a7a; } .arm-hue-2 .arm-card-body { background: #f5fafa; }
+.arm-hue-3 .arm-card-head { background: #8a6d1a; } .arm-hue-3 .arm-card-body { background: #fbf8f2; }
+.arm-hue-4 .arm-card-head { background: #55607a; } .arm-hue-4 .arm-card-body { background: #f7f8fa; }
+
+.arm-card-col.col-dim { opacity: 0.45; }
+.arm-card-col.col-highlight { box-shadow: 0 0 0 2px #1a2f4a, 0 2px 10px rgba(26,47,74,0.06); }
+
+.stat-group-label { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #8a94a3; margin: 0.85rem 0 0.4rem; }
+.stat-group-label:first-child { margin-top: 0; }
+.stat-block { margin-bottom: 0.65rem; }
+.stat-block:last-child { margin-bottom: 0; }
+.stat-label { font-size: 0.78rem; color: #666; display: block; }
+.stat-value { font-size: 1rem; font-weight: 700; color: #1a2f4a; font-variant-numeric: tabular-nums; }
+
+.empty-state { color: #999; font-style: italic; font-size: 0.82rem; padding: 0.6rem 0; }
+
+.extraction { padding: 0.55rem 0.1rem; font-size: 0.86rem; border-bottom: 1px solid #f1f3f5; transition: background-color 150ms ease; }
+.extraction:last-child { border-bottom: none; }
+.extraction:hover { background-color: #fafbfc; }
+
+/* ---- comparisons between arms / key findings: a dedicated section,
+     kept separate from the arm cards so arm-identity color never mixes
+     with favorable/unfavorable color ---- */
+.comparisons-list { display: flex; flex-direction: column; gap: 0.7rem; }
+.findings-row { display: flex; gap: 1rem; margin-bottom: 1.3rem; align-items: start; }
+@media (max-width: 860px) { .findings-row { flex-direction: column; } }
+.findings-col {
+    flex: 1 1 0; min-width: 0; background: #fff; border: 1px solid #dee2e6; border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(26,47,74,0.05); overflow: hidden; display: flex; flex-direction: column;
+}
+.findings-col-header { padding: 0.65rem 1.1rem; font-weight: 700; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; color: #555; background: #fafbfc; border-bottom: 1px solid #eee; }
+.findings-col-body { padding: 0.8rem 1rem; height: 420px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.6rem; }
+
+.comparison-row { background: #fff; border: 1px solid #eee; border-radius: 8px; padding: 0.7rem 1rem; font-size: 0.86rem; line-height: 1.5; }
+.comparison-name { font-weight: 600; font-size: 0.88rem; color: #1a2f4a; }
+.comparison-value { margin-top: 2px; font-variant-numeric: tabular-nums; }
+.comparison-value.favorable { color: #2e6b33; font-weight: 700; }
+.comparison-value.unfavorable { color: #8a3a3a; font-weight: 700; }
+.direction-tag { font-size: 0.64rem; font-weight: 700; text-transform: uppercase; margin-left: 6px; padding: 1px 7px; border-radius: 8px; }
+.favorable .direction-tag { background: #eef5ee; color: #2e6b33; }
+.unfavorable .direction-tag { background: #fce8e8; color: #8a3a3a; }
+
+.cited-tag {
+    display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 9px;
+    font-size: 0.64rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em;
+    background: #f3e8d9; color: #8a6d1a; vertical-align: middle;
+}
+
+/* ---- evidence / provenance markers: the core traceability feature.
+     Muted at rest so dozens of repeats don't compete for attention,
+     but still a clear, consistent, always-discoverable affordance. ---- */
+.evidence-wrap { display: inline-block; margin-left: 6px; }
+.evidence-icon {
+    display: inline-block; width: 14px; height: 14px; border-radius: 50%;
+    background: #d3e3f0; color: #1a5a8a; font-size: 10px; line-height: 14px;
+    text-align: center; cursor: help; font-weight: bold;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+.evidence-icon:hover { background: #1a5a8a; color: #fff; }
+/* on a colored arm-card header, the usual light-blue icon has no
+   contrast -- use translucent white instead */
+.evidence-icon.evidence-icon-on-dark { background: rgba(255,255,255,0.28); color: #fff; }
+.evidence-icon.evidence-icon-on-dark:hover { background: #fff; color: #1a2f4a; }
+
+/* ---- eligibility criteria: two colored columns ---- */
+.criteria-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+@media (max-width: 760px) { .criteria-cols { grid-template-columns: 1fr; } }
+.criteria-col { border: 1px solid #dee2e6; border-radius: 8px; overflow: hidden; }
+.criteria-col-header { padding: 0.55rem 1rem; font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.02em; }
+.criteria-col-inclusion .criteria-col-header { background: #eef5ee; color: #2e6b33; }
+.criteria-col-exclusion .criteria-col-header { background: #fce8e8; color: #8a3a3a; }
+.criteria-col-body { padding: 0.2rem 1.1rem 0.5rem; }
+.criteria-col-inclusion .extraction { border-left: 2px solid #c7e3c9; padding-left: 0.6rem; }
+.criteria-col-exclusion .extraction { border-left: 2px solid #ecd0d0; padding-left: 0.6rem; }
+
+/* ---- genetic markers card ---- */
+.genetic-card { border: 1px solid #dee2e6; border-radius: 8px; overflow: hidden; }
+.genetic-card-header { padding: 0.55rem 1rem; font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.02em; background: #eef4fa; color: #1a5a8a; }
+.genetic-card-body { padding: 0.2rem 1.1rem 0.5rem; }
+.genetic-card .extraction { border-left: 2px solid #d3e3f0; padding-left: 0.6rem; }
+
+/* ---- interventions / conditions subsections ---- */
+.entity-badge { display: inline-block; margin: 0 4px 4px 0; padding: 2px 9px; border-radius: 11px; font-size: 0.78rem; font-weight: 500; border: 1px solid transparent; line-height: 1.6; }
+.entity-badge-intervention { background: #eef4fa; color: #1a5a8a; border-color: #d3e3f0; }
+.entity-badge-condition { background: #eef5ee; color: #2e6b33; border-color: #d4e6d5; }
+.entity-section-label { font-weight: 700; font-size: 0.72rem; text-transform: uppercase; margin: 0.6rem 0 6px; }
+.entity-section-label-intervention { color: #1a5a8a; }
+.entity-section-label-condition { color: #2e6b33; }
+.entity-subsection { border-radius: 6px; padding: 0.55rem 0.8rem; }
+.entity-subsection + .entity-subsection { margin-top: 0.6rem; }
+.entity-subsection-intervention { background: #eef4fa; }
+.entity-subsection-condition { background: #eef5ee; }
+.entity-subsection .entity-section-label { margin-top: 0; }

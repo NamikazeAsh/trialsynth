@@ -6,6 +6,7 @@
 <title>trialkg explorer</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/trial_cards.css') }}">
 <style>
   body { background: #f6f7f9; }
   #top { position: sticky; top: 0; z-index: 1030; }
@@ -18,8 +19,13 @@
   details.res-block[open] > summary { border-bottom: 1px solid #eee; margin-bottom: .25rem; }
   .tab-n { font-size: .7rem; color: #6c757d; margin-left: .15rem; }
   .nav-link.no-hits { opacity: .55; }
-  .find-row { display: flex; gap: .5rem; align-items: center; max-width: 560px; }
-  .find-row input { flex: 1; }
+  /* flex-wrap, so a long match status + the "Load and search them" button wrap to their own
+     line instead of squeezing the input down to a sliver (pre-existing bug, not card-redesign
+     specific: the input's default min-width:auto loses out to the status text and the button's
+     forced text-nowrap once both need more room than max-width allows on one line) */
+  .find-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; max-width: 720px; }
+  .find-row input { flex: 1 1 200px; min-width: 160px; }
+  .find-row #find-status { flex: 1 1 auto; }
   #combined.finding .miss { display: none !important; }
   #combined.finding .find-hit, #combined.finding .find-hit > * { background-color: var(--bs-warning-bg-subtle) !important; }
   #combined.finding tr.find-hit > :first-child, #combined.finding :not(tr).find-hit { box-shadow: inset 3px 0 0 var(--bs-warning); }
@@ -76,6 +82,75 @@
   #overview > summary { cursor: pointer; }
   #overview.loading .stats-part { opacity: .5; transition: opacity .2s; }
   .stat-tile { min-width: 9rem; line-height: 1.2; }
+  /* arm cards here are not clickable (no cross-panel highlight, unlike the single-paper
+     result page), so drop the hover affordance the shared card CSS assumes */
+  .arm-card-head.arm-card-static { cursor: default; }
+  .arm-card-static .arm-card-name { text-decoration: none; }
+  .arm-card-sources { margin-top: 0.5rem; display: flex; flex-wrap: wrap; gap: 4px; }
+  /* .capped wraps the arm cards in a plain block div; let it disappear from the
+     flex layout so each card (and the show-all button) is a direct flex item */
+  .arm-cards-row .capped { display: contents; }
+  .arm-cards-row .show-all { flex-basis: 100%; }
+
+  /* ======================================================================
+     Extracted-results chrome, restyled to match the card design language
+     (tab bar, source chips, per-paper folds, subsection headings). The
+     registry/paper merge logic and the Bootstrap tab-switching JS are
+     untouched -- this is CSS only, plus one added class on the wrapping
+     card and the .arm-card-* additions above.
+     ====================================================================== */
+  .extracted-results-card { box-shadow: 0 2px 10px rgba(26,47,74,0.05); }
+
+  #combined .nav-tabs { border-bottom: 1px solid #eee; gap: 4px; flex-wrap: wrap; }
+  #combined .nav-tabs .nav-link {
+    border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none;
+    font-size: 0.82rem; font-weight: 600; color: #8a94a3; padding: 0 2px 9px 2px; margin-right: 22px;
+    transition: color 150ms ease, border-color 150ms ease;
+  }
+  #combined .nav-tabs .nav-link:hover { color: #1a5a8a; }
+  #combined .nav-tabs .nav-link.active { color: #1a5a8a; border-color: #1a5a8a; }
+  #combined .nav-tabs .nav-link .tab-n { color: inherit; opacity: 0.65; }
+
+  #combined .src-tag {
+    display: inline-block; padding: 1px 8px; border-radius: 9px; font-size: 0.72rem; font-weight: 600;
+    color: #1a5a8a; background: #eef4fa; border: 1px solid #d3e3f0; text-decoration: none; white-space: nowrap;
+  }
+  #combined .src-tag:hover { background: #d3e3f0; }
+  #combined .src-note { font-size: 0.78rem; color: #8a94a3; }
+
+  #combined .sub-block > h4 {
+    font-weight: 700; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; color: #555;
+    margin: 1.1rem 0 0.6rem; border: none; padding: 0;
+  }
+
+  #combined details.res-block {
+    border: 1px solid #dee2e6; border-radius: 8px; overflow: hidden; margin-top: 0.9rem !important;
+  }
+  #combined details.res-block > summary {
+    padding: 0.6rem 1rem !important; margin-bottom: 0 !important; background: #fafbfc;
+    cursor: pointer; list-style: none; font-size: 0.85rem;
+  }
+  #combined details.res-block > summary::-webkit-details-marker { display: none; }
+  #combined details.res-block > summary::before {
+    content: "▸"; display: inline-block; margin-right: 6px; color: #8a94a3;
+    transition: transform 150ms ease;
+  }
+  #combined details.res-block[open] > summary::before { transform: rotate(90deg); }
+  #combined details.res-block[open] > summary { border-bottom: 1px solid #eee !important; }
+  #combined details.res-block > summary ~ * { margin-left: 1rem; margin-right: 1rem; }
+  #combined details.res-block > summary ~ *:last-child { margin-bottom: 0.8rem; }
+  /* a fold nested inside another fold (e.g. per-paper blocks under "other
+     papers describe them") reads as indentation, not another boxed card */
+  #combined details.res-block details.res-block {
+    border: none; border-left: 2px solid #eee; border-radius: 0; margin: 0.6rem 0 0 0.2rem !important;
+  }
+  #combined details.res-block details.res-block > summary { background: none; padding-left: 0.6rem !important; }
+
+  /* same .capped-unwrapping trick as the arm cards, so gap works between stacked comparison cards */
+  .comparisons-list .capped { display: contents; }
+  .comparison-row .comparison-measure { margin-top: 0.4rem; padding-top: 0.4rem; border-top: 1px dashed #eee; }
+  .comparison-row .comparison-measure:first-of-type { border-top: none; padding-top: 0; }
+  .criteria-col-body.crit-list { list-style: none; padding-left: 0; margin: 0; max-height: 420px; overflow-y: auto; }
 </style>
 </head>
 <body>
@@ -719,7 +794,7 @@ async function renderTrial(id, token) {
     ${design ? `<div class="small text-muted mt-1">${design}</div>` : ""}
     ${ents ? `<div class="mt-2">${ents}</div>` : ""}
   </div>
-  <div class="bg-white border rounded p-3">
+  <div class="bg-white border rounded p-3 extracted-results-card">
     <h2 class="h5 mb-1">Extracted results</h2>
     ${listLost ? `<div class="alert alert-warning small py-2">Could not load ${listLost}${reg || pubs.length ? '<span class="list-shown">; what loaded is shown</span>' : ""}.
       <button type="button" class="btn btn-sm btn-outline-secondary ms-2 retry">Retry</button></div>` : ""}
@@ -765,7 +840,7 @@ const sub = (title, body) => body ? `<div class="sub-block"><h4 class="h6 small 
 // Long lists show their first items; the rest wait behind "Show all". An item (a group of
 // rows, a card, a link) is hidden whole, so a comparison never loses half its rows.
 const CAP = 15;
-const extra = h => h.replace(/^\s*<(details|a)\b( class=")?|<(tr)\b( class=")?/g, (m, t1, c1, t2, c2) => `<${t1 || t2} class="extra${c1 || c2 ? " " : '"'}`);
+const extra = h => h.replace(/^\s*<(details|a|div)\b( class=")?|<(tr)\b( class=")?/g, (m, t1, c1, t2, c2) => `<${t1 || t2} class="extra${c1 || c2 ? " " : '"'}`);
 function capped(head, items, cap = CAP, what = "rows") {
   if (!items.length) return "";
   const toggle = items.length > cap ? `<button type="button" class="btn btn-link btn-sm p-0 show-all" aria-expanded="false"
@@ -811,6 +886,75 @@ function armTable(arms, perArm, nameOf, show, head, planned = false) {
       : missing ? `<p class="small text-muted mb-0 note">Nothing extracted for ${missing <= 3 ? esc(andList(empty)) : `${missing} of ${arms.length} arms`}.</p>` : "");
 }
 
+// Card version of armTable, used by the combined Results and Adverse Events tabs: one arm
+// card per arm (reusing the Arms tab's card shell), its own values grouped inside via
+// groupOf (Efficacy/Survival for metrics; null -- no grouping -- for adverse events). A value
+// reported once for the whole population, not by arm, sits in its own strip below the cards.
+const _SURVIVAL_KEYWORDS = ["survival", "progression", "recurrence", "relapse", "death", "mortality", "dfs", "pfs", "overall survival"];
+const metricGroup = name => _SURVIVAL_KEYWORDS.some(k => (name || "").toLowerCase().includes(k)) ? "Survival" : "Efficacy";
+// A space (not "") joins block/span pairs below: textContent runs adjacent elements together
+// with no separator at all ("EfficacyDuration"), which breaks Find's word-boundary matching.
+const statBlock = (name, items, nameOf, show) => `<div class="stat-block"><span class="stat-label">${esc(name)}${
+  items.some(x => nameOf(x) === name && x.cited) ? CITED_BADGE : ""}</span> <span class="stat-value">${cell(items.filter(x => nameOf(x) === name).map(show))}</span></div>`;
+function statCards(arms, perArm, nameOf, show, head, groupOf = null, planned = false) {
+  const names = [...new Set(perArm.flat().map(nameOf))];
+  if (!names.length) return "";
+  const pooled = pooledNames(perArm, nameOf), ownNames = names.filter(r => !pooled.has(r));
+  const cards = arms.map((a, i) => {
+    const items = ownNames.filter(r => perArm[i].some(x => nameOf(x) === r));
+    const body = !items.length ? `<div class="empty-state">No ${head.toLowerCase()}s extracted.</div>`
+      : !groupOf ? items.map(r => statBlock(r, perArm[i], nameOf, show)).join(" ")
+      : (groups => [...groups].map(([g, rs]) => `<div class="stat-group-label">${esc(g)}</div> ${
+          rs.map(r => statBlock(r, perArm[i], nameOf, show)).join(" ")}`).join(" "))(
+          items.reduce((m, r) => (m.get(groupOf(r)) ?? m.set(groupOf(r), []).get(groupOf(r))).push(r) && m, new Map()));
+    return `<div class="arm-card-col arm-hue-${i % 5}">
+      <div class="arm-card-head arm-card-static">
+        <div class="arm-card-name">${esc(armNames(arms)[i])}</div>
+        ${a.n != null ? `<span class="arm-card-n-badge">n = ${esc(a.n)}${planned ? " planned" : ""}</span>` : ""}
+      </div>
+      <div class="arm-card-body">${body}</div>
+    </div>`;
+  });
+  const missing = perArm.filter(xs => !xs.length).length, only = perArm.filter(xs => xs.length).length === 1 && armNames(arms)[perArm.findIndex(xs => xs.length)];
+  const whole = only && /\b(?:overall|all|safety|total|entire|pooled|combined)\b.*\b(?:population|patients|participants|subjects|cohort|sample|groups|arms|combined)\b|\b(?:pooled|combined)\b/i.test(only);
+  const empty = armNames(arms).filter((_, i) => !perArm[i].length);
+  const pooledBlock = pooled.size ? `<div class="stat-block"><span class="stat-label">Not reported by arm</span> ${[...pooled].map(r =>
+    `<div class="stat-value">${esc(r)}: ${show(perArm.flat().find(x => nameOf(x) === r))}</div>`).join(" ")}</div>` : "";
+  return `<div class="arm-cards-row">${capped(null, cards, CAP, `${head.toLowerCase()}s`)}</div>${pooledBlock}`
+    + (whole ? `<p class="small text-muted mb-0 note">Reported only for “${esc(only)}”, not by arm.</p>`
+      : missing ? `<p class="small text-muted mb-0 note">Nothing extracted for ${missing <= 3 ? esc(andList(empty)) : `${missing} of ${arms.length} arms`}.</p>` : "");
+}
+
+// Favorable (green) / unfavorable (red) coloring for a comparison's measure: only when it is
+// flagged significant AND an explicit HR/OR/RR ratio can be read from its value text (never
+// guessed from qualitative text). Read as lower-is-better, true of the survival/safety measures
+// this fires for. Same rule as the single-paper result page's _effect_direction.
+const _RATIO_RE = /\b(?:HR|OR|RR)\b[^0-9]{0,10}([0-9]*\.?[0-9]+)/i;
+function effectDirection(valueText, isSignificant) {
+  if (!isSignificant) return null;
+  const m = _RATIO_RE.exec(valueText || "");
+  if (!m) return null;
+  const ratio = parseFloat(m[1]);
+  return Number.isNaN(ratio) ? null : ratio < 1 ? "favorable" : "unfavorable";
+}
+// Card version of comparisonRows/cmpTable: one .comparison-row per comparison (not per measure,
+// unlike the old rowspan table), so "Show all N comparisons" counts comparisons as it says.
+function cmpCards(list, showSource) {
+  const cards = list.flatMap(s => s.comparisons.map((c, i) => {
+    const ms = s.cmpMetrics[i], cite = cited(s, i);
+    const lines = ms.length ? ms.map(m => {
+      const dir = effectDirection(m.value_text, significant([m]));
+      return `<div class="comparison-measure"><span class="comparison-name">${esc(m.name)}${m.cited && !cite ? CITED_BADGE : ""}${
+        significant([m]) ? ' <span class="badge text-bg-success">p &lt; 0.05</span>' : ""}</span>
+        <div class="comparison-value${dir ? ` ${dir}` : ""}">${metricValue(m)}${dir ? `<span class="direction-tag">${dir}</span>` : ""}</div></div>`;
+    }).join(" ") : '<div class="text-muted small">No values extracted</div>';
+    return `<div class="comparison-row"><div class="comparison-name fw-semibold">${esc(c.comparison_name)}${cite ? CITED_BADGE : ""}${
+      showSource ? ` ${tag(s)}` : ""}</div> ${lines}</div>`;
+  }));
+  const html = capped(null, cards, CAP, "comparisons");
+  return html && `<div class="comparisons-list">${html}</div>`;
+}
+
 // Some extractions record "No exclusion criteria stated" as a criterion; that is not one.
 const realCriteria = criteria => criteria.filter(c => (c.text || "").trim() && /^(inclusion|exclusion)/i.test(c.criterion_type || "")
   && !/^no\b.*\bcriteria\b.*\b(stated|reported|specified|given|mentioned)\b/i.test(c.text)).sort(byId);
@@ -825,6 +969,21 @@ function criteriaLists(criteria, tagOf = null) {
   return both && `<div class="row g-2">${both}</div>`;
 }
 const geneChips = genes => genes.map(g => entButton(g, "gene")).join("");
+// Card version of criteriaLists for the combined Eligibility tab: green/red colored columns
+// (same language as the single-paper result page), keeping the .crit-head class and its
+// data-label/data-n attributes so findInTrial's live count update still finds them.
+function criteriaCards(criteria, tagOf = null) {
+  const real = realCriteria(criteria);
+  const col = kind => {
+    const rows = real.filter(c => (c.criterion_type || "").toLowerCase().startsWith(kind));
+    return rows.length ? `<div class="criteria-col criteria-col-${kind}">
+      <div class="crit-head criteria-col-header text-capitalize" data-label="${kind}" data-n="${rows.length}">${kind} (${rows.length})</div>
+      <ul class="crit-list criteria-col-body mb-0">${rows.map(c => `<li class="extraction">${esc(c.text)}${ev(c.evidence_text)}${tagOf ? ` ${tagOf(c)}` : ""}</li>`).join("")}</ul>
+    </div>` : "";
+  };
+  const both = col("inclusion") + col("exclusion");
+  return both && `<div class="criteria-cols">${both}</div>`;
+}
 
 // Cut at the last "." or ";" outside brackets: "(FigHTN; NCT05432167)" stays whole.
 const andList = xs => new Intl.ListFormat("en", {type: "conjunction"}).format(xs);
@@ -903,8 +1062,9 @@ function drawVisible() {
     }
   }
 }
-// Adverse events of one paper: a chart of the largest over the table.
-function aeBlock(p, chartId, planned = false) {
+// Adverse events of one paper: a chart of the largest over the table. cards: the combined
+// Adverse Events tab uses the card design; a single paper's own card (Papers tab) keeps the table.
+function aeBlock(p, chartId, planned = false, cards = false) {
   const chart = aeChartData(p.arms, p.aes);
   if (chart) chartQueue.set(chartId, () => {
     const cfg = barConfig({labels: chart.events, datasets: chart.datasets, horizontal: true, legend: true});
@@ -914,7 +1074,8 @@ function aeBlock(p, chartId, planned = false) {
   });
   return (chart ? `<div class="small text-muted chart-caption">${esc(chart.caption)}</div><div class="chart-box mb-2"
     style="height:${Math.min(chart.events.length * Math.min(chart.datasets.length, 3) * 22 + 60, 480)}px"><canvas id="${esc(chartId)}"></canvas></div>` : "")
-    + armTable(p.arms, p.aes, e => e.event_name, aeValue, "Event", planned);
+    + (cards ? statCards(p.arms, p.aes, e => e.event_name, aeValue, "Event", null, planned)
+      : armTable(p.arms, p.aes, e => e.event_name, aeValue, "Event", planned));
 }
 const pcount = (k, one, many = one + "s") => `${k.toLocaleString()} ${k === 1 ? one : many}`;
 
@@ -1128,9 +1289,29 @@ async function loadCombined(box, retry = false) {
     }), ...registry.asRun.filter(g => !paired.has(g))
       .map(g => ({s: registry, name: g.group_label || "Group", ev: g.evidence_text, type: "As run", dose: asRunDose(g)}))] : [];
   const paperArms = s => s.arms.map((a, i) => ({s, name: s.names[i], ev: a.source_sentence, n: a.n, nPlanned: s.protocol, dose: a.dosage}));
-  const armCols = rows => [["Arm", x => `${esc(x.name)}${ev(x.ev)}`], ["n", x => x.n == null ? "" : `${esc(x.n)}${x.nPlanned ? ' <span class="text-muted">planned</span>' : ""}${x.nEv ? ev(x.nEv) : ""}`], ["Type", x => esc(x.type || "")],
-    ["Treatment", x => [x.dose && `${esc(x.dose)}${x.doseEv ? ev(x.doseEv) : ""}`, x.planned && `<span class="text-muted">planned: ${esc(x.planned)}</span>`,
-      x.reported && `<span class="text-muted">${esc(x.reported)}</span>${x.n == null ? ev(x.nEv) : ""}`].filter(Boolean).join('<span class="text-muted"> · </span>')], ...(multi(rows) ? [["Source", x => (x.srcs || [x.s]).map((s, k) => `${tag(s)}${k && x.nEv && x.n == null && !x.reported ? ev(x.nEv) : ""}`).join(" ")]] : [])];
+  // Arm cards: one per arm, colored by index (same categorical palette as the single-paper
+  // result page). Design details (type, treatment) sit in the card body as labeled stat-blocks;
+  // when more than one source contributes to this set of arms, each card also lists its sources.
+  const armCards = rows => `<div class="arm-cards-row">${capped(null, rows.map((x, i) => {
+    const details = [
+      x.type && `<div class="stat-block"><span class="stat-label">Type</span> <span class="stat-value">${esc(x.type)}</span></div>`,
+      (x.dose || x.planned || x.reported) && `<div class="stat-block"><span class="stat-label">Treatment</span> <span class="stat-value">${[
+        x.dose && `${esc(x.dose)}${x.doseEv ? ev(x.doseEv) : ""}`,
+        x.planned && `<span class="text-muted fw-normal">planned: ${esc(x.planned)}</span>`,
+        x.reported && `<span class="text-muted fw-normal">${esc(x.reported)}</span>${x.n == null ? ev(x.nEv) : ""}`,
+      ].filter(Boolean).join(" · ")}</span></div>`,
+    ].filter(Boolean).join(" ");
+    return `<div class="arm-card-col arm-hue-${i % 5}">
+      <div class="arm-card-head arm-card-static">
+        <div class="arm-card-name">${esc(x.name)}${ev(x.ev)}</div>
+        ${x.n != null ? `<span class="arm-card-n-badge">n = ${esc(x.n)}${x.nPlanned ? " planned" : ""}${x.nEv ? ev(x.nEv) : ""}</span>` : ""}
+      </div>
+      <div class="arm-card-body">
+        ${details || '<div class="empty-state">No design details extracted.</div>'}
+        ${multi(rows) ? `<div class="arm-card-sources">${(x.srcs || [x.s]).map(s => tag(s)).join(" ")}</div>` : ""}
+      </div>
+    </div>`;
+  }), CAP, "arms")}</div>`;
   const withArms = papers.filter(s => s.arms.length);
   let arms;
   if (regArms.length) {
@@ -1147,14 +1328,14 @@ async function loadCombined(box, retry = false) {
     if (main) matchOf(main).forEach((r, i) => Object.assign(r, {srcs: [registry, main], n: main.arms[i].n, nEv: main.arms[i].source_sentence,
       reported: main.arms[i].dosage && (!r.dose || addsNumber(main.arms[i].dosage, `${r.dose} ${r.planned || ""}`)) ? `PMID ${main.pmid}: ${main.arms[i].dosage}` : null}));
     const rest = withArms.filter(s => s !== main), restRows = rest.flatMap(paperArms);
-    arms = block(from(rows) + listTable(rows, armCols(rows), "arms"))
+    arms = block(from(rows) + armCards(rows))
       + (rest.length ? `<details class="res-block sub-block mt-3"><summary class="small fw-semibold">Arms as ${main ? (rest.length === 1 ? "another paper describes" : "other papers describe") : rest.length === 1 ? "the paper describes" : "papers describe"} them (<span class="fold-n" data-n="${restRows.length}">${restRows.length}</span>)</summary>
-        ${rest.length > 3 ? perPaper(rest, () => "Arms", s => listTable(paperArms(s), armCols([]), "arms"), s => pcount(s.arms.length, "arm"), s => [s.names])
-          : block(from(restRows) + listTable(restRows, armCols(restRows), "arms"))}</details>` : "");
+        ${rest.length > 3 ? perPaper(rest, () => "Arms", s => armCards(paperArms(s)), s => pcount(s.arms.length, "arm"), s => [s.names])
+          : block(from(restRows) + armCards(restRows))}</details>` : "");
   } else {
     const armRows = withArms.length > 3 ? [] : withArms.flatMap(paperArms);
-    arms = (armRows.length ? block(from(armRows) + listTable(armRows, armCols(armRows), "arms")) : "")
-      + (withArms.length > 3 ? perPaper(withArms, () => "Arms", s => listTable(paperArms(s), armCols([]), "arms"), s => pcount(s.arms.length, "arm"), s => [s.names]) : "");
+    arms = (armRows.length ? block(from(armRows) + armCards(armRows)) : "")
+      + (withArms.length > 3 ? perPaper(withArms, () => "Arms", s => armCards(paperArms(s)), s => pcount(s.arms.length, "arm"), s => [s.names]) : "");
   }
 
   // Eligibility: the registry's criteria are the trial's; a paper stating one the same way is
@@ -1172,10 +1353,10 @@ async function loadCombined(box, retry = false) {
   const genes = [...new Map(srcs.flatMap(s => s.genes).map(g => [g.id, g])).values()];
   // A criterion several papers state sits once, under the first, tagged with the others.
   const critBy = papers.filter(s => paperCrit.some(c => c.s === s));
-  const critOf = s => { const list = paperCrit.filter(c => c.s === s); return block(criteriaLists(list, multi(list) ? c => tagsOf(c, 1) : null) || ""); };
-  const critList = list => block(from(list) + (criteriaLists(list, multi(list) ? tagsOf : null) || ""));
+  const critOf = s => { const list = paperCrit.filter(c => c.s === s); return block(criteriaCards(list, multi(list) ? c => tagsOf(c, 1) : null) || ""); };
+  const critList = list => block(from(list) + (criteriaCards(list, multi(list) ? tagsOf : null) || ""));
   const eligibility = (regCrit.length
-      ? block((srcs.length > 1 ? fromNote(registry) : "") + criteriaLists(regCrit, c => tagsOf(c, 1)) + mergedNote(regCrit))
+      ? block((srcs.length > 1 ? fromNote(registry) : "") + criteriaCards(regCrit, c => tagsOf(c, 1)) + mergedNote(regCrit))
         + (paperCrit.length ? `<details class="res-block sub-block mt-3"><summary class="small fw-semibold">Stated only by papers (<span class="fold-n" data-n="${paperCrit.length}">${paperCrit.length}</span>)</summary>
           ${critBy.length > 3 ? perPaper(critBy, () => "Criteria", s => critOf(s), s => pcount(paperCrit.filter(c => c.s === s).length, "criterion", "criteria"),
               s => [paperCrit.filter(c => c.s === s).map(c => c.text)])
@@ -1187,19 +1368,19 @@ async function loadCombined(box, retry = false) {
   // papers sit in each paper's block so one paper reads as one block.
   const withRes = papers.filter(s => s.metrics.some(x => x.length) || s.comparisons.length), fold = withRes.length > 3;
   const planned = '<p class="small text-muted mb-1">This paper is a protocol: its values are the planned design, not results.</p>';
-  const cmpTable = (list, source) => capped(["Comparison", ...(source ? ["Source"] : []), "Measure", "Value"],
-    list.flatMap(s => comparisonRows(s, `g${s.pmid}-`, source ? tag(s) : "")), CAP, "comparisons");
   const withCmp = papers.filter(s => s.comparisons.length);
   const results = perPaper(fold ? withRes : withRes.filter(s => s.metrics.some(x => x.length)),
       armHeading,
-      s => (t => t && (plannedValues(s) ? planned : "") + t)(armTable(s.arms, s.metrics, m => m.name, metricValue, "Measure", s.protocol)
-        + (fold && s.comparisons.length ? (s.metrics.some(x => x.length) || !s.protocol ? sub(cmpHeading([s]), cmpTable([s], false)) : cmpTable([s], false)) : "")),
+      s => (t => t && (plannedValues(s) ? planned : "") + t)(statCards(s.arms, s.metrics, m => m.name, metricValue, "Measure", metricGroup, s.protocol)
+        + (fold && s.comparisons.length ? (s.metrics.some(x => x.length) || !s.protocol ? sub(cmpHeading([s]), cmpCards([s], false)) : cmpCards([s], false)) : "")),
       s => [s.metrics.some(x => x.length) && distinct(s.metrics, m => m.name, "measure"), s.comparisons.length && pcount(s.comparisons.length, "comparison")].filter(Boolean).join(", "))
     + (fold ? "" : sub(`${withCmp.length ? cmpHeading(withCmp) : "Statistical comparisons"}${
-      withCmp.length === 1 && srcs.length > 1 ? ` · ${tag(withCmp[0])}` : ""}`, withCmp.length && cmpTable(withCmp, withCmp.length > 1)));
+      withCmp.length === 1 && srcs.length > 1 ? ` · ${tag(withCmp[0])}` : ""}`, withCmp.length && cmpCards(withCmp, withCmp.length > 1)));
   const outRows = papers.flatMap(s => s.outcomes.map(o => ({o, s})));
-  const outList = rows => `<ul class="small mb-0">${rows.map(({o, s}) =>
-    `<li>${esc(o.text)}${ev(o.evidence_text)}${multi(rows) ? ` ${tag(s)}` : ""}</li>`).join("")}</ul>`;
+  // Card version, styled like the single-paper result page's Key Findings list.
+  const outList = rows => { const html = capped(null, rows.map(({o, s}) =>
+    `<div class="comparison-row">${esc(o.text)}${ev(o.evidence_text)}${multi(rows) ? ` ${tag(s)}` : ""}</div>`), CAP, "outcomes");
+    return html && `<div class="comparisons-list">${html}</div>`; };
   const withOut = papers.filter(s => s.outcomes.length);
   const outcomes = withOut.length > 3
     ? perPaper(withOut, s => s.protocol ? "Objectives" : "Outcomes", s => outList(s.outcomes.map(o => ({o, s}))),
@@ -1207,7 +1388,7 @@ async function loadCombined(box, retry = false) {
     : outRows.length ? block(from(outRows) + outList(outRows)) : "";
   const withAes = papers.filter(s => s.aes.some(x => x.length));
   const aes = perPaper(withAes, s => s.protocol ? "Expected adverse events" : "Adverse events",
-    s => (s.protocol ? planned : "") + aeBlock(s, `c-aes-${s.pmid}`, s.protocol), s => distinct(s.aes, e => e.event_name, "event"), s => [s.aes.flat().map(e => e.event_name)]);
+    s => (s.protocol ? planned : "") + aeBlock(s, `c-aes-${s.pmid}`, s.protocol, true), s => distinct(s.aes, e => e.event_name, "event"), s => [s.aes.flat().map(e => e.event_name)]);
 
   // Papers: which were combined, then the linked papers that are not.
   const unmerged = d.papers.slice(MAX_COMBINED);
@@ -1308,7 +1489,7 @@ document.addEventListener("shown.bs.tab", () => {
 // hidden in every tab, and each tab says how many matched. A row is also found by the arms it
 // has a value for and by its paper; a comparison's rows go together. Words match at their start,
 // a number matches whole ("26" is not "26.9"), and "26 weeks", "26-week" and "week 26" are one.
-const UNIT = ":is(tbody > tr, ul > li, details.paper, .gene-chips > *, .capped > a)";
+const UNIT = ":is(tbody > tr, ul > li, details.paper, .gene-chips > *, .capped > a, .capped > .arm-card-col, .capped > .comparison-row)";
 const findUnits = el => [...el.querySelectorAll(UNIT)]
   .filter(u => !u.parentElement.closest("details.paper"));
 const countable = u => !u.dataset.g || !!u.querySelector("td[rowspan]");
