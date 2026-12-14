@@ -1,0 +1,32 @@
+# Neo4j and the trialkg web ap
+
+name: trialkg
+services:
+  neo4j:
+    image: neo4j:5.26-community
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-trialkg-local}
+    ports: ["127.0.0.1:7474:7474", "127.0.0.1:7687:7687"]
+    volumes:
+      - neo4jdata:/data
+
+  app:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: trialkg:latest
+    command:
+      [
+        "gunicorn", "-w", "2", "-t", "300", "-b", "0.0.0.0:8000",
+        "--access-logfile", "-", "--error-logfile", "-",
+        "trialsynth.trialkg.web.app:app",
+      ]
+    environment:
+      TRIALSYNTH_NEO4J_URL: bolt://neo4j:7687
+      TRIALSYNTH_NEO4J_PASSWORD: ${NEO4J_PASSWORD:-trialkg-local}
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on: [neo4j]
+    restart: unless-stopped
+
+volumes:
+  neo4jdata:
