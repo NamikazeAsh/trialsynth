@@ -26,42 +26,75 @@
     .status-pill-terminated { background: #c0392b; }
     .status-pill-unknown { background: #8a8a8a; }
 
-    /* ---- protocol banner: this paper describes a planned trial, not
-         completed results ---- */
-    .protocol-banner {
-        margin-top: 0.85rem; padding: 0.55rem 0.9rem; border-radius: 6px;
-        background: #fff6e0; border: 1px solid #f0dca0; color: #8a6d1a;
-        font-size: 0.8rem; display: flex; align-items: center; gap: 8px;
+    /* ======================================================================
+       Color system for this page
+       - Arm identity: a qualitative (categorical) palette -- blue, purple,
+         teal, slate, amber -- deliberately excluding green/red, which are
+         reserved for favorable/unfavorable below. Arm color means "which
+         column am I reading", nothing more.
+       - Effect direction: green = favorable, red = unfavorable. Used only
+         in the comparisons section, and only when a direction was actually
+         read from the data (never guessed).
+       - Everything structural (labels, borders, section headers) stays
+         neutral gray, so the two meaningful colors above actually stand
+         out instead of competing with decoration.
+       ====================================================================== */
+
+    /* ---- side-by-side arm cards ---- */
+    .section-heading { font-weight: 700; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; color: #555; margin: 0 0 0.6rem; }
+    .arm-cards-row { display: flex; align-items: stretch; gap: 1rem; overflow-x: auto; padding-bottom: 6px; margin-bottom: 1.3rem; }
+    .arm-card-col {
+        flex: 1 1 260px; min-width: 250px; max-width: 340px; background: #fff;
+        border: 1px solid #dee2e6; border-radius: 10px; box-shadow: 0 2px 10px rgba(26,47,74,0.06);
+        overflow: hidden; display: flex; flex-direction: column;
+        transition: opacity 150ms ease, box-shadow 150ms ease;
     }
-    .protocol-banner b { font-weight: 700; }
+    .arm-card-head { padding: 0.9rem 1.1rem 0.85rem; min-height: 92px; color: #fff; cursor: pointer; }
+    .arm-card-name { font-weight: 700; font-size: 0.96rem; line-height: 1.35; text-decoration: underline dotted; text-underline-offset: 3px; }
+    .arm-card-n-badge {
+        display: inline-block; margin-top: 8px; padding: 2px 9px; border-radius: 9px;
+        background: rgba(255,255,255,0.22); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.02em;
+    }
+    .arm-card-dosage { font-size: 0.76rem; font-weight: 400; color: rgba(255,255,255,0.92); line-height: 1.5; margin-top: 7px; }
+    .arm-card-body { padding: 0.9rem 1rem; flex-grow: 1; }
 
-    /* ---- primary panels: Study Arms / Safety / Findings ---- */
-    .primary-grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 1.1rem; margin-bottom: 1.1rem; align-items: start; }
-    @media (max-width: 860px) { .primary-grid { grid-template-columns: 1fr; } }
+    .arm-hue-0 .arm-card-head { background: #1a5a8a; } .arm-hue-0 .arm-card-body { background: #f6fafd; }
+    .arm-hue-1 .arm-card-head { background: #6b4c9a; } .arm-hue-1 .arm-card-body { background: #f9f7fc; }
+    .arm-hue-2 .arm-card-head { background: #1a7a7a; } .arm-hue-2 .arm-card-body { background: #f5fafa; }
+    .arm-hue-3 .arm-card-head { background: #8a6d1a; } .arm-hue-3 .arm-card-body { background: #fbf8f2; }
+    .arm-hue-4 .arm-card-head { background: #55607a; } .arm-hue-4 .arm-card-body { background: #f7f8fa; }
 
-    .panel { background: #fff; border: 1px solid #dee2e6; border-radius: 8px; box-shadow: 0 2px 10px rgba(26,47,74,0.05); display: flex; flex-direction: column; overflow: hidden; }
-    .panel-header { padding: 0.65rem 1.1rem; font-weight: 700; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; }
-    .panel-body { padding: 0.9rem 1.1rem; max-height: 820px; overflow-y: auto; }
+    .arm-card-col.col-dim { opacity: 0.45; }
+    .arm-card-col.col-highlight { box-shadow: 0 0 0 2px #1a2f4a, 0 2px 10px rgba(26,47,74,0.06); }
 
-    .panel-arms .panel-header { background: #e7f1f8; color: #1a5a8a; }
-    .section-label-safety { color: #8a3a3a; }
-    .panel-findings .panel-header { background: #e8f5e9; color: #2e6b33; }
+    .stat-group-label { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #8a94a3; margin: 0.85rem 0 0.4rem; }
+    .stat-group-label:first-child { margin-top: 0; }
+    .stat-block { margin-bottom: 0.65rem; }
+    .stat-block:last-child { margin-bottom: 0; }
+    .stat-label { font-size: 0.78rem; color: #666; display: block; }
+    .stat-value { font-size: 1rem; font-weight: 700; color: #1a2f4a; font-variant-numeric: tabular-nums; }
 
-    .extraction { padding: 0.55rem 0.1rem; font-size: 0.86rem; border-bottom: 1px solid #f1f3f5; transition: background-color 150ms ease; }
-    .extraction:last-child { border-bottom: none; }
-    .extraction:hover { background-color: #fafbfc; }
-    /* a touch of each panel's accent color back on its own list rows */
-    .panel-arms .extraction { border-left: 2px solid #bcd4e6; padding-left: 0.6rem; }
-    .panel-findings .extraction { border-left: 2px solid #c7e3c9; padding-left: 0.6rem; }
+    /* ---- comparisons between arms: a dedicated section, kept separate
+         from the arm cards so arm-identity color never mixes with
+         favorable/unfavorable color ---- */
+    .comparisons-list { display: flex; flex-direction: column; gap: 0.7rem; }
+    .findings-row { display: flex; gap: 1rem; margin-bottom: 1.3rem; align-items: start; }
+    @media (max-width: 860px) { .findings-row { flex-direction: column; } }
+    .findings-col {
+        flex: 1 1 0; min-width: 0; background: #fff; border: 1px solid #dee2e6; border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(26,47,74,0.05); overflow: hidden; display: flex; flex-direction: column;
+    }
+    .findings-col-header { padding: 0.65rem 1.1rem; font-weight: 700; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; color: #555; background: #fafbfc; border-bottom: 1px solid #eee; }
+    .findings-col-body { padding: 0.8rem 1rem; height: 420px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.6rem; }
 
-    .arm-result-card, .arm-safety-card, .trial-entity-card { border: 1px solid #eee; border-radius: 6px; background: #fff; margin-bottom: 0.75rem; }
-    .arm-result-card:last-child, .arm-safety-card:last-child, .trial-entity-card:last-child { margin-bottom: 0; }
-    .arm-result-card { border-left: 3px solid #7cb87f; }
-    .arm-safety-card { border-left: 3px solid #d98f8f; }
-    .trial-entity-card { border-left: 3px solid #8fb8d9; }
-
-    .arm-card-header { background: #fafbfc; padding: 6px 10px; font-weight: 700; font-size: 0.75rem; border-bottom: 1px solid #eee; color: #333; }
-    .arm-card-content { padding: 9px 10px; }
+    .comparison-row { background: #fff; border: 1px solid #eee; border-radius: 8px; padding: 0.7rem 1rem; font-size: 0.86rem; line-height: 1.5; }
+    .comparison-name { font-weight: 600; font-size: 0.88rem; color: #1a2f4a; }
+    .comparison-value { margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .comparison-value.favorable { color: #2e6b33; font-weight: 700; }
+    .comparison-value.unfavorable { color: #8a3a3a; font-weight: 700; }
+    .direction-tag { font-size: 0.64rem; font-weight: 700; text-transform: uppercase; margin-left: 6px; padding: 1px 7px; border-radius: 8px; }
+    .favorable .direction-tag { background: #eef5ee; color: #2e6b33; }
+    .unfavorable .direction-tag { background: #fce8e8; color: #8a3a3a; }
 
     .cited-tag {
         display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 9px;
@@ -69,13 +102,18 @@
         background: #f3e8d9; color: #8a6d1a; vertical-align: middle;
     }
 
+    .trial-entity-card { border: 1px solid #eee; border-radius: 6px; background: #fff; margin-bottom: 0.75rem; border-left: 3px solid #8fb8d9; }
+    .trial-entity-card:last-child { margin-bottom: 0; }
+    .arm-card-header { background: #fafbfc; padding: 6px 10px; font-weight: 700; font-size: 0.75rem; border-bottom: 1px solid #eee; color: #333; }
+    .arm-card-content { padding: 9px 10px; }
+
     .section-label { font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.02em; margin: 0.9rem 0 0.5rem; color: #8a94a3; }
     .section-label:first-child { margin-top: 0; }
 
-    .data-table { width: 100%; border-collapse: collapse; margin-top: 4px; }
-    .data-table td { padding: 3px 0; border: none; font-size: 0.82rem; }
+    .extraction { padding: 0.55rem 0.1rem; font-size: 0.86rem; border-bottom: 1px solid #f1f3f5; transition: background-color 150ms ease; }
+    .extraction:last-child { border-bottom: none; }
+    .extraction:hover { background-color: #fafbfc; }
 
-    .arm-inline-metrics { margin-top: 0.5rem; padding-top: 0.45rem; border-top: 1px dashed #e2e6ea; }
     .empty-state { color: #999; font-style: italic; font-size: 0.82rem; padding: 0.6rem 0; }
 
     /* ---- source grouping (lightweight, used only where a field spans
@@ -104,6 +142,16 @@
     .entity-section-label { font-weight: 700; font-size: 0.72rem; text-transform: uppercase; margin: 0.6rem 0 6px; }
     .entity-section-label-intervention { color: #1a5a8a; }
     .entity-section-label-condition { color: #2e6b33; }
+    .entity-subsection { border-radius: 6px; padding: 0.55rem 0.8rem; }
+    .entity-subsection + .entity-subsection { margin-top: 0.6rem; }
+    .entity-subsection-intervention { background: #eef4fa; }
+    .entity-subsection-condition { background: #eef5ee; }
+    .entity-subsection .entity-section-label { margin-top: 0; }
+
+    .genetic-card { border: 1px solid #dee2e6; border-radius: 8px; overflow: hidden; }
+    .genetic-card-header { padding: 0.55rem 1rem; font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.02em; background: #eef4fa; color: #1a5a8a; }
+    .genetic-card-body { padding: 0.2rem 1.1rem 0.5rem; }
+    .genetic-card .extraction { border-left: 2px solid #d3e3f0; padding-left: 0.6rem; }
 
     /* ---- evidence / provenance markers: the core traceability feature.
          Muted at rest so dozens of repeats don't compete for attention,
@@ -117,6 +165,10 @@
     }
     .evidence-icon:hover, .nct-info-icon:hover { background: #1a5a8a; color: #fff; }
     .nct-info-icon { cursor: pointer; vertical-align: middle; margin: 0 2px 0 4px; }
+    /* on a colored arm-card header, the usual light-blue icon has no
+       contrast -- use translucent white instead */
+    .evidence-icon.evidence-icon-on-dark { background: rgba(255,255,255,0.28); color: #fff; }
+    .evidence-icon.evidence-icon-on-dark:hover { background: #fff; color: #1a2f4a; }
 
     .nct-id { color: #1a5a8a; cursor: help; text-decoration: underline dotted; text-underline-offset: 2px; }
 
@@ -146,11 +198,6 @@
     }
 
     /* ---- cross-panel arm highlighting ---- */
-    .arm-name-click { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 2px; transition: color 150ms ease; }
-    .arm-name-click:hover { color: #1a5a8a; }
-    .arm-name-click.arm-name-active { color: #b8860b; }
-    .arm-result-card.cross-highlight, .arm-safety-card.cross-highlight { outline: 2px solid #ffb800; background: #fffbe6; }
-    .arm-result-card.cross-dim, .arm-safety-card.cross-dim { opacity: 0.4; }
 
     /* ---- secondary (auxiliary) card: criteria / genetic markers / entities ---- */
     .aux-card { background: #fff; border: 1px solid #dee2e6; border-radius: 8px; box-shadow: 0 2px 10px rgba(26,47,74,0.05); overflow: hidden; }
@@ -161,9 +208,15 @@
     .aux-body { padding: 1.1rem 1.2rem; }
     .aux-panel { display: none; }
     .aux-panel.active { display: block; }
-    .criteria-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    .criteria-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
     @media (max-width: 760px) { .criteria-cols { grid-template-columns: 1fr; } }
-    .criteria-col-title { font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.02em; color: #8a94a3; margin-bottom: 0.6rem; }
+    .criteria-col { border: 1px solid #dee2e6; border-radius: 8px; overflow: hidden; }
+    .criteria-col-header { padding: 0.55rem 1rem; font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.02em; }
+    .criteria-col-inclusion .criteria-col-header { background: #eef5ee; color: #2e6b33; }
+    .criteria-col-exclusion .criteria-col-header { background: #fce8e8; color: #8a3a3a; }
+    .criteria-col-body { padding: 0.2rem 1.1rem 0.5rem; }
+    .criteria-col-inclusion .extraction { border-left: 2px solid #c7e3c9; padding-left: 0.6rem; }
+    .criteria-col-exclusion .extraction { border-left: 2px solid #ecd0d0; padding-left: 0.6rem; }
 </style>
 {% endblock %}
 
@@ -185,23 +238,12 @@
 </div>
 {%- endmacro %}
 
-{% macro evidence(ev) -%}
+{% macro evidence(ev, on_dark=False) -%}
 {% if ev %}
 <span class="evidence-wrap">
-    <span class="evidence-icon" data-evidence="{{ ev }}">i</span>
+    <span class="evidence-icon{% if on_dark %} evidence-icon-on-dark{% endif %}" data-evidence="{{ ev }}">i</span>
 </span>
 {% endif %}
-{%- endmacro %}
-
-{% macro metrics_table(metrics) -%}
-<table class="data-table">
-    {% for m in metrics %}
-    <tr>
-        <td>{{ m.data.get("name", "") }}{% if m.data.get("cited") %}<span class="cited-tag">cited</span>{% endif %} {{ evidence(m.data.get("source_sentence", "")) }}</td>
-        <td style="text-align:right; font-weight:600;">{{ m.data.get("value_text", "") }}</td>
-    </tr>
-    {% endfor %}
-</table>
 {%- endmacro %}
 
 {% macro criteria_list(criteria, empty_text) -%}
@@ -269,124 +311,123 @@
         {% if primary_nct %}
         <div class="summary-strip">
             <span class="status-pill status-pill-{{ primary_nct.status_class }}">{{ primary_nct.status_label }}</span>
-            {% if primary_nct.phase %}<div class="stat">Phase<b>{{ primary_nct.phase }}</b></div>{% endif %}
+            {% if primary_nct.phase is not none and primary_nct.phase != -1 %}<div class="stat">Phase<b>{{ primary_nct.phase }}</b></div>{% endif %}
             <div class="stat">Registry<b>{{ nct_link(primary_nct) }}</b></div>
-        </div>
-        {% endif %}
-
-        {% if result.data.get("protocol") %}
-        <div class="protocol-banner">
-            <b>Study protocol:</b> this paper describes the trial's planned design and methodology. Any comparisons below marked <span class="cited-tag">cited</span> are quoted from an earlier study, not this trial's own results.
         </div>
         {% endif %}
     </div>
 
-    {# --- Primary panels: the trial's story (setup + safety, then findings).
-         Safety lives as a sub-section of Study Arms rather than its own
-         column: across the dataset it's empty ~88% of the time, so giving
-         it equal column width created a near-empty box next to a usually
-         much richer Overall Findings column. --- #}
-    {% set pubmed_src = sources[0] %}
-    <div class="primary-grid">
 
-        {# 1. Study Arms (+ nested Safety & Adverse Events) #}
-        <div class="panel panel-arms">
-            <div class="panel-header">Study Arms</div>
-            <div class="panel-body">
-                {% for src in sources %}
-                <div class="{{ 'source-chip-section' if not loop.first }}">
-                    {% if has_multiple_sources %}{{ source_chip(src) }}{% endif %}
-                    {% for entry in src.arms_data %}
-                        {% set arm = entry.arm %}
-                        <div class="extraction">
-                            {% set arm_id = arm.db_ns ~ ':' ~ arm.db_id %}
-                            <strong class="arm-name-click" data-arm-id="{{ arm_id }}" onclick='setArmHighlight({{ arm_id | tojson }}, event)'>{{ arm.data.get("arm_name", "Unknown Arm") }}</strong>
-                            {% if arm.data.get("n") is not none %}<small>(n={{ arm.data.get("n") }})</small>{% endif %}
-                            {% if arm.data.get("arm_type") %}<small>· {{ arm.data.get("arm_type") }}</small>{% endif %}
-                            {{ evidence(arm.data.get("source_sentence", "")) }}
-                            <br>
-                            <div style="font-size:0.8rem; margin-top:5px; color:#555;">
-                                {{ arm.data.get("dosage") or "No dosage specified" }}
-                            </div>
-                            {% if entry.metrics %}
-                            <div class="arm-inline-metrics">{{ metrics_table(entry.metrics) }}</div>
-                            {% endif %}
-                        </div>
-                    {% endfor %}
-                    {% if src.as_run_arms %}
-                        <div class="section-label">As-run groups</div>
-                        {% for a in src.as_run_arms %}
-                        <div class="extraction">
-                            <strong>{{ a.data.get("group_label", "Group") }}</strong>
-                            {{ evidence(a.data.get("evidence_text", "")) }}
-                            <div style="font-size:0.8rem; margin-top:5px; color:#555;">
-                                {{ [a.data.get("intervention"), a.data.get("dosage"), a.data.get("route"), a.data.get("schedule")] | select | join(" · ") or "No intervention details" }}
-                            </div>
+    {# --- Study arms, side by side: each arm is independent (no forced
+         cross-arm row alignment), grouped Efficacy / Survival / Safety.
+         Color identifies which card you're reading; it carries no
+         favorable/unfavorable meaning (that lives only in Comparisons
+         below). --- #}
+    <div class="section-heading">Study Arms</div>
+    <div class="arm-cards-row">
+        {% for arm in findings_view.arms %}
+        <div class="arm-card-col arm-hue-{{ loop.index0 % 5 }}" data-arm-id="{{ arm.id }}">
+            <div class="arm-card-head" onclick='setArmHighlight({{ arm.id | tojson }}, event)'>
+                <div class="arm-card-name">{{ arm.name }}{{ evidence(arm.evidence, on_dark=True) }}</div>
+                {% if arm.n is not none %}<span class="arm-card-n-badge">n = {{ arm.n }}</span>{% endif %}
+                {% if arm.dosage %}<div class="arm-card-dosage">{{ arm.dosage }}</div>{% endif %}
+            </div>
+            <div class="arm-card-body">
+                {% if arm.has_data %}
+                    {% for group, items in arm.groups.items() %}
+                        {% if items %}
+                        <div class="stat-group-label">{{ group }}</div>
+                        {% for stat in items %}
+                        <div class="stat-block">
+                            <span class="stat-label">{{ stat.name }}</span>
+                            <span class="stat-value">{{ stat.value }}</span>
+                            {{ evidence(stat.evidence) }}
                         </div>
                         {% endfor %}
-                    {% endif %}
-                    {% if not src.arms_data and not src.as_run_arms %}
-                        <div class="empty-state">No arms extracted.</div>
-                    {% endif %}
-                </div>
-                {% endfor %}
+                        {% endif %}
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state">No metrics or adverse events extracted.</div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
 
-                <div class="section-label section-label-safety">Safety &amp; Adverse Events</div>
-                {% set arms_with_aes = pubmed_src.arms_data | selectattr("adverse_events") | list %}
-                {% for entry in arms_with_aes %}
-                    <div class="arm-safety-card" data-arm-id="{{ entry.arm.db_ns }}:{{ entry.arm.db_id }}">
-                        <div class="arm-card-header">{{ entry.arm.data.get("arm_name", "Arm") }}</div>
-                        <div class="arm-card-content">
-                            <table class="data-table">
-                                {% for ae in entry.adverse_events %}
-                                <tr>
-                                    <td>{{ ae.data.get("event_name", "") }} {{ evidence(ae.data.get("source_sentence", "")) }}</td>
-                                    <td style="text-align:right; font-weight:600;">{{ ae.data.get("value_text", "") }}</td>
-                                </tr>
-                                {% endfor %}
-                            </table>
+    {# --- Registry arms (ClinicalTrials.gov's own wording) and as-run
+         groups, when present: secondary context, so a plain compact list
+         rather than cards. --- #}
+    {% set ctgov_sources = sources[1:] %}
+    {% set any_as_run = sources | selectattr("as_run_arms") | list %}
+    {% if ctgov_sources or any_as_run %}
+    <div class="section-heading">Registry Arms</div>
+    <div class="comparisons-list" style="margin-bottom: 1.3rem;">
+        {% for src in ctgov_sources %}
+        <div class="comparison-row">
+            {{ source_chip(src) }}
+            {% for entry in src.arms_data %}
+            <div class="extraction">
+                <strong>{{ entry.arm.data.get("arm_name", "Unknown Arm") }}</strong>
+                {% if entry.arm.data.get("n") is not none %}<small>(n={{ entry.arm.data.get("n") }})</small>{% endif %}
+                <div style="font-size:0.8rem; margin-top:5px; color:#555;">{{ entry.arm.data.get("dosage") or "No dosage specified" }}</div>
+            </div>
+            {% else %}
+            <div class="empty-state">No arms extracted.</div>
+            {% endfor %}
+        </div>
+        {% endfor %}
+        {% for src in sources if src.as_run_arms %}
+        <div class="comparison-row">
+            {% if has_multiple_sources %}{{ source_chip(src) }}{% endif %}
+            <div class="section-label">As-run groups</div>
+            {% for a in src.as_run_arms %}
+            <div class="extraction">
+                <strong>{{ a.data.get("group_label", "Group") }}</strong>
+                {{ evidence(a.data.get("evidence_text", "")) }}
+                <div style="font-size:0.8rem; margin-top:5px; color:#555;">
+                    {{ [a.data.get("intervention"), a.data.get("dosage"), a.data.get("route"), a.data.get("schedule")] | select | join(" · ") or "No intervention details" }}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {# --- Comparisons between arms + key findings, side by side, each with
+         its own internal scroll so a long list doesn't push the tabs
+         below way down the page. --- #}
+    <div class="findings-row">
+        <div class="findings-col">
+            <div class="findings-col-header">Comparisons Between Arms</div>
+            <div class="findings-col-body">
+                {% if findings_view.comparisons %}
+                    {% for c in findings_view.comparisons %}
+                    <div class="comparison-row">
+                        <div class="comparison-name">{{ c.name }}{% if c.cited %}<span class="cited-tag">cited</span>{% endif %}</div>
+                        <div class="comparison-value{% if c.direction %} {{ c.direction }}{% endif %}">
+                            {{ c.value }}{{ evidence(c.evidence) }}
+                            {% if c.direction %}<span class="direction-tag">{{ c.direction }}</span>{% endif %}
                         </div>
                     </div>
+                    {% endfor %}
                 {% else %}
-                    <div class="empty-state">No adverse events extracted.</div>
-                {% endfor %}
-            </div>
-        </div>
-
-        {# 3. Overall Findings: results that span arms, not any single arm's
-             own data (which now lives inline on its arm, in Study Arms) #}
-        <div class="panel panel-findings">
-            <div class="panel-header">Overall Findings</div>
-            <div class="panel-body">
-                {% if pubmed_src.comparisons_data %}
-                <div class="section-label">Statistical Comparisons</div>
-                    {% for entry in pubmed_src.comparisons_data %}
-                    <div class="arm-result-card">
-                        <div class="arm-card-header">{{ entry.comparison.data.get("comparison_name", "Comparison") }}{% if entry.comparison.data.get("cited") %}<span class="cited-tag">cited</span>{% endif %}</div>
-                        {% if entry.metrics %}
-                        <div class="arm-card-content">{{ metrics_table(entry.metrics) }}</div>
-                        {% else %}
-                        <div class="empty-state">No metrics extracted.</div>
-                        {% endif %}
-                    </div>
-                    {% endfor %}
-                {% endif %}
-
-                {% if pubmed_src.outcomes %}
-                <div class="section-label">Outcomes</div>
-                    {% for o in pubmed_src.outcomes %}
-                    <div class="extraction">
-                        {{ o.data.get("text", "") }} {{ evidence(o.data.get("evidence_text", "")) }}
-                    </div>
-                    {% endfor %}
-                {% endif %}
-
-                {% if not pubmed_src.comparisons_data and not pubmed_src.outcomes %}
-                    <div class="empty-state">No comparisons or outcomes extracted.</div>
+                    <div class="empty-state">No between-arm comparisons extracted.</div>
                 {% endif %}
             </div>
         </div>
-
+        <div class="findings-col">
+            <div class="findings-col-header">Key Findings</div>
+            <div class="findings-col-body">
+                {% if findings_view.key_findings %}
+                    {% for kf in findings_view.key_findings %}
+                    <div class="comparison-row">{{ kf.text }} {{ evidence(kf.evidence) }}</div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state">No additional findings extracted.</div>
+                {% endif %}
+            </div>
+        </div>
     </div>
 
     {# --- Secondary: eligibility criteria, genetic markers, entities (progressive disclosure) --- #}
@@ -400,41 +441,50 @@
 
             <div class="aux-panel active" data-aux-panel="criteria">
                 <div class="criteria-cols">
-                    <div>
-                        <div class="criteria-col-title">Inclusion</div>
-                        {% for src in sources %}
-                        <div class="{{ 'source-chip-section' if not loop.first }}">
-                            {% if has_multiple_sources %}{{ source_chip(src) }}{% endif %}
-                            {{ criteria_list(src.inclusion, "No inclusion criteria identified.") }}
+                    <div class="criteria-col criteria-col-inclusion">
+                        <div class="criteria-col-header">Inclusion</div>
+                        <div class="criteria-col-body">
+                            {% for src in sources %}
+                            <div class="{{ 'source-chip-section' if not loop.first }}">
+                                {% if has_multiple_sources %}{{ source_chip(src) }}{% endif %}
+                                {{ criteria_list(src.inclusion, "No inclusion criteria identified.") }}
+                            </div>
+                            {% endfor %}
                         </div>
-                        {% endfor %}
                     </div>
-                    <div>
-                        <div class="criteria-col-title">Exclusion</div>
-                        {% for src in sources %}
-                        <div class="{{ 'source-chip-section' if not loop.first }}">
-                            {% if has_multiple_sources %}{{ source_chip(src) }}{% endif %}
-                            {{ criteria_list(src.exclusion, "No exclusion criteria identified.") }}
+                    <div class="criteria-col criteria-col-exclusion">
+                        <div class="criteria-col-header">Exclusion</div>
+                        <div class="criteria-col-body">
+                            {% for src in sources %}
+                            <div class="{{ 'source-chip-section' if not loop.first }}">
+                                {% if has_multiple_sources %}{{ source_chip(src) }}{% endif %}
+                                {{ criteria_list(src.exclusion, "No exclusion criteria identified.") }}
+                            </div>
+                            {% endfor %}
                         </div>
-                        {% endfor %}
                     </div>
                 </div>
             </div>
 
             <div class="aux-panel" data-aux-panel="genetic">
-                {% for src in sources %}
-                <div class="{{ 'source-chip-section' if not loop.first }}">
-                    {% if has_multiple_sources %}{{ source_chip(src) }}{% endif %}
-                    {% for g in src.genes %}
-                    {% set gid = g.db_ns ~ ":" ~ g.db_id %}
-                    <div class="extraction">
-                        {% if g.data.get("name") %}{{ g.data.get("name") }}{% endif %}<a href="https://bioregistry.io/{{ gid }}" target="_blank" class="curie-ref" data-evidence="{{ gid }}">i</a>
+                <div class="genetic-card">
+                    <div class="genetic-card-header">Genetic Markers</div>
+                    <div class="genetic-card-body">
+                        {% for src in sources %}
+                        <div class="{{ 'source-chip-section' if not loop.first }}">
+                            {% if has_multiple_sources %}{{ source_chip(src) }}{% endif %}
+                            {% for g in src.genes %}
+                            {% set gid = g.db_ns ~ ":" ~ g.db_id %}
+                            <div class="extraction">
+                                {% if g.data.get("name") %}{{ g.data.get("name") }}{% endif %}<a href="https://bioregistry.io/{{ gid }}" target="_blank" class="curie-ref" data-evidence="{{ gid }}">i</a>
+                            </div>
+                            {% else %}
+                            <div class="empty-state">No biomarkers identified.</div>
+                            {% endfor %}
+                        </div>
+                        {% endfor %}
                     </div>
-                    {% else %}
-                    <div class="empty-state">No biomarkers identified.</div>
-                    {% endfor %}
                 </div>
-                {% endfor %}
             </div>
 
             <div class="aux-panel" data-aux-panel="entities">
@@ -444,19 +494,23 @@
                             <div class="arm-card-header"><span class="source-tag source-tag-ctgov">ClinicalTrials.gov</span> {{ nct_link(entry.nct_item) }}</div>
                             <div class="arm-card-content">
                                 {% if entry.drugs %}
-                                <div class="entity-section-label entity-section-label-intervention">Interventions</div>
-                                {% for d in entry.drugs %}
-                                {% set did = d.db_ns ~ ":" ~ d.db_id %}
-                                <span class="entity-badge entity-badge-intervention">{{ d.data.get("name") or did }}</span><a href="https://bioregistry.io/{{ did }}" target="_blank" class="curie-ref" data-evidence="{{ did }}">i</a>
-                                {% endfor %}
+                                <div class="entity-subsection entity-subsection-intervention">
+                                    <div class="entity-section-label entity-section-label-intervention">Interventions</div>
+                                    {% for d in entry.drugs %}
+                                    {% set did = d.db_ns ~ ":" ~ d.db_id %}
+                                    <span class="entity-badge entity-badge-intervention">{{ d.data.get("name") or did }}</span><a href="https://bioregistry.io/{{ did }}" target="_blank" class="curie-ref" data-evidence="{{ did }}">i</a>
+                                    {% endfor %}
+                                </div>
                                 {% endif %}
 
                                 {% if entry.diseases %}
-                                <div class="entity-section-label entity-section-label-condition">Conditions</div>
-                                {% for d in entry.diseases %}
-                                {% set did = d.db_ns ~ ":" ~ d.db_id %}
-                                <span class="entity-badge entity-badge-condition">{{ d.data.get("name") or did }}</span><a href="https://bioregistry.io/{{ did }}" target="_blank" class="curie-ref" data-evidence="{{ did }}">i</a>
-                                {% endfor %}
+                                <div class="entity-subsection entity-subsection-condition">
+                                    <div class="entity-section-label entity-section-label-condition">Conditions</div>
+                                    {% for d in entry.diseases %}
+                                    {% set did = d.db_ns ~ ":" ~ d.db_id %}
+                                    <span class="entity-badge entity-badge-condition">{{ d.data.get("name") or did }}</span><a href="https://bioregistry.io/{{ did }}" target="_blank" class="curie-ref" data-evidence="{{ did }}">i</a>
+                                    {% endfor %}
+                                </div>
                                 {% endif %}
 
                                 {% if not entry.drugs and not entry.diseases %}
@@ -540,13 +594,10 @@
     function setArmHighlight(armId, evt) {
         if (evt) { evt.stopPropagation(); }
         highlightedArmId = (highlightedArmId === armId) ? null : armId;
-        document.querySelectorAll('.arm-safety-card[data-arm-id]').forEach(function(el) {
+        document.querySelectorAll('.arm-card-col[data-arm-id]').forEach(function(el) {
             const match = el.dataset.armId === highlightedArmId;
-            el.classList.toggle('cross-highlight', highlightedArmId !== null && match);
-            el.classList.toggle('cross-dim', highlightedArmId !== null && !match);
-        });
-        document.querySelectorAll('.arm-name-click').forEach(function(el) {
-            el.classList.toggle('arm-name-active', el.dataset.armId === highlightedArmId);
+            el.classList.toggle('col-highlight', highlightedArmId !== null && match);
+            el.classList.toggle('col-dim', highlightedArmId !== null && !match);
         });
     }
 

@@ -7,6 +7,8 @@ the graph's BioEntity names replace indra's bio_ontology names. The
 year in this graph, so they were always true.
 """
 
+import re
+from collections import OrderedDict
 from functools import lru_cache
 
 import bioregistry
@@ -424,6 +426,120 @@ def _load_result_sections(result_node, with_findings=True):
     }
 
 
+# ---------------------------------------------------------------------------
+# Arm-comparison view
+#
+# The data model stores each metric/comparison as a free-text name + value,
+# not typed HR/CI/p-value fields, and extracted papers range from human
+# RCTs down to animal studies with purely qualitative results. These
+# helpers build the best-effort structured view the template renders;
+# wherever a reliable read isn't possible they leave a field blank rather
+# than invent structure the source doesn't have.
+# ---------------------------------------------------------------------------
+
+_SURVIVAL_KEYWORDS = (
+    "survival", "progression", "recurrence", "relapse", "death", "mortality",
+    "dfs", "pfs", "overall survival",
+)
+_RATIO_RE = re.compile(r"\b(?:HR|OR|RR)\b[^0-9]{0,10}([0-9]*\.?[0-9]+)", re.I)
+
+
+def _metric_group(name):
+    """Best-effort row group for an arm metric (adverse events are always
+    'Safety', set by the caller): 'Survival' if the name suggests a
+    time-to-event endpoint, else 'Efficacy'."""
+    n = (name or "").lower()
+    return "Survival" if any(k in n for k in _SURVIVAL_KEYWORDS) else "Efficacy"
+
+
+def _effect_direction(value_text, significant):
+    """'favorable' / 'unfavorable' / None. Only set when the metric is
+    flagged significant AND its text contains an explicit HR/OR/RR ratio;
+    read as lower-is-better, true for the survival/safety rows this is
+    used for. Never guesses direction from qualitative text."""
+    if not significant:
+        return None
+    m = _RATIO_RE.search(value_text or "")
+    if not m:
+        return None
+    try:
+        ratio = float(m.group(1))
+    except ValueError:
+        return None
+    return "favorable" if ratio < 1 else "unfavorable"
+
+
+def _build_evidence_view(pubmed_src):
+    """Shape one PubMed source's arms/comparisons/outcomes for the result
+    page: arms as independent side-by-side cards (each with its own
+    grouped Efficacy/Survival/Safety stats), a dedicated between-arm
+    comparisons section, and a key-findings list of narrative outcomes.
+
+    Reports every comparison as extracted, with no notion of a "primary"
+    one picked out -- the data carries no actual primary-endpoint flag,
+    so singling one out would be an editorial guess dressed up as fact.
+    """
+    arms = []
+    for entry in pubmed_src["arms_data"]:
+        arm = entry["arm"]
+        groups = OrderedDict([("Efficacy", []), ("Survival", []), ("Safety", [])])
+        for m in entry["metrics"]:
+            name = m.data.get("name") or "Metric"
+            groups[_metric_group(name)].append(
+                {
+                    "name": name,
+                    "value": m.data.get("value_text") or "N/A",
+                    "evidence": m.data.get("source_sentence") or "",
+                }
+            )
+        for ae in entry["adverse_events"]:
+            groups["Safety"].append(
+                {
+                    "name": ae.data.get("event_name") or "Adverse event",
+                    "value": ae.data.get("value_text") or "N/A",
+                    "evidence": ae.data.get("source_sentence") or "",
+                }
+            )
+        arms.append(
+            {
+                "id": f"{arm.db_ns}:{arm.db_id}",
+                "name": arm.data.get("arm_name") or "Unnamed arm",
+                "n": arm.data.get("n"),
+                "dosage": arm.data.get("dosage"),
+                "evidence": arm.data.get("source_sentence") or "",
+                "groups": groups,
+                "has_data": any(groups.values()),
+            }
+        )
+
+    comparisons = pubmed_src["comparisons_data"]
+    comparison_views = []
+    for c in comparisons:
+        metric = c["metrics"][0] if c["metrics"] else None
+        significant = bool(metric.data.get("significant")) if metric else False
+        value = metric.data.get("value_text") if metric else ""
+        comparison_views.append(
+            {
+                "name": c["comparison"].data.get("comparison_name") or "Comparison",
+                "value": value or "N/A",
+                "evidence": metric.data.get("source_sentence") if metric else "",
+                "cited": bool(c["comparison"].data.get("cited")),
+                "direction": _effect_direction(value, significant),
+            }
+        )
+
+    key_findings = [
+        {"text": o.data.get("text") or "", "evidence": o.data.get("evidence_text") or ""}
+        for o in pubmed_src["outcomes"]
+    ]
+
+    return {
+        "arms": arms,
+        "comparisons": comparison_views,
+        "key_findings": key_findings,
+    }
+
+
 @trial_results_blueprint.route("/result/<pmid>")
 def result(pmid):
     """The trial result for a PMID, beside the registry results of the
@@ -478,4 +594,5 @@ def result(pmid):
         other_ncts=other_ncts,
         trial_entities=trial_entities,
         primary_nct=(result_ncts or other_ncts or [None])[0],
+        findings_view=_build_evidence_view(sources[0]),
     )
