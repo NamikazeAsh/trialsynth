@@ -45,8 +45,6 @@ class ClinicalTrial(Node):
     completion_year: int | None = None
     completion_year_anticipated: bool | None = None
     last_update_year: int | None = None
-    has_paper_result: bool | None = None
-    significant: bool | None = None
 
 
 class TrialResult(Node):
@@ -56,9 +54,6 @@ class TrialResult(Node):
     randomization_stratification_factors: str | None = None
     recruitment_window: str | None = None
     recruitment_channel: str | None = None
-    protocol: bool | None = Field(
-        None, description="The paper is a study protocol: its values are plans"
-    )
 
 
 class TrialSite(Node):
@@ -93,12 +88,6 @@ class TrialMetric(Node):
     unit: str | None = None
     value_text: str | None = None
     source_sentence: str | None = None
-    significant: bool | None = Field(
-        None, description="Its value states p < 0.05"
-    )
-    cited: bool | None = Field(
-        None, description="Named as another study's value, not this paper's"
-    )
 
 
 class TrialAdverseEvent(Node):
@@ -122,9 +111,6 @@ class TrialOutcome(Node):
 
 class TrialStatisticalComparison(Node):
     comparison_name: str | None = None
-    cited: bool | None = Field(
-        None, description="Another study's finding that the paper quotes"
-    )
 
 
 class FullTrialResult(BaseModel):
@@ -175,7 +161,6 @@ class TrialSummary(BaseModel):
     score: float
     conditions: list[EntityName]
     drugs: list[EntityName]
-    has_paper_result: bool
 
 
 class Facets(BaseModel):
@@ -197,8 +182,6 @@ class EntityCount(EntityName):
 class TrialStats(BaseModel):
     total: int
     randomized: int
-    has_paper_result: int
-    significant: int
     start_years: list[tuple[int, int]]
     no_start_year: int
     countries: list[tuple[str, int]]
@@ -213,12 +196,6 @@ class TrialTitle(BaseModel):
 
 class AdverseEventCount(EntityName):
     papers: int
-
-
-class SignificantComparison(BaseModel):
-    comparison: str
-    name: str | None
-    p_value: float
 
 
 class CriterionHit(BaseModel):
@@ -311,10 +288,6 @@ class AdverseEventsQuery(BaseModel):
     limit: q.Limit = 20
 
 
-class ComparisonsQuery(BaseModel):
-    limit: q.Limit = 50
-
-
 class ConditionsQuery(BaseModel):
     limit: q.Limit = 10
 
@@ -345,8 +318,6 @@ class TrialFilter(BaseModel):
     drug: q.DrugFilter = None
     gene: q.GeneFilter = None
     country: q.CountryFilter = None
-    has_paper_result: q.PaperFilter = None
-    significant: q.SignificantFilter = None
 
 
 class TrialSearch(TrialFilter):
@@ -454,21 +425,6 @@ def get_drug_adverse_events(path: DrugPath, query: AdverseEventsQuery):
 
 
 @api_blueprint.get(
-    "/drugs/<drug>/significant-comparisons",
-    tags=[entities_tag],
-    responses={200: _list(SignificantComparison)},
-)
-def get_drug_significant_comparisons(path: DrugPath, query: ComparisonsQuery):
-    """Get the comparisons with p < 0.05 for a drug
-
-    From papers of trials that test the drug.
-    """
-    return _json(
-        q.get_significant_comparisons_for_drug(path.drug, query.limit)
-    )
-
-
-@api_blueprint.get(
     "/conditions",
     tags=[entities_tag],
     responses={200: _list(ConditionCount)},
@@ -568,7 +524,7 @@ def get_trial_publications(path: TrialPath):
 
     One row each: the sources that linked it, their ref types, whether it
     is a results paper (PubMed links it to the trial, or the registry lists
-    it as a result) and whether results were extracted from the abstract. Papers
+    it as a result) and whether it was extracted. Papers
     with extracted results come first, results papers first among them.
     """
     return _json(q.get_publications_for_trial(path.trial))

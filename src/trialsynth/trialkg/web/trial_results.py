@@ -7,7 +7,6 @@ the graph's BioEntity names replace indra's bio_ontology names. The
 year in this graph, so they were always true.
 """
 
-import re
 from collections import OrderedDict
 from functools import lru_cache
 
@@ -104,7 +103,7 @@ def _parse_entities(raw):
 
 def _is_priority(source, ref_type):
     """queries.RESULTS_LINK, for one source and ref_type."""
-    return source == "pubmed" or (ref_type or "").upper() in ("RESULT", "DERIVED")
+    return source == "pubmed" or (ref_type or "").upper() == "RESULT"
 
 
 def _trial_tags(source_data_list):
@@ -441,7 +440,6 @@ _SURVIVAL_KEYWORDS = (
     "survival", "progression", "recurrence", "relapse", "death", "mortality",
     "dfs", "pfs", "overall survival",
 )
-_RATIO_RE = re.compile(r"\b(?:HR|OR|RR)\b[^0-9]{0,10}([0-9]*\.?[0-9]+)", re.I)
 
 
 def _metric_group(name):
@@ -450,23 +448,6 @@ def _metric_group(name):
     time-to-event endpoint, else 'Efficacy'."""
     n = (name or "").lower()
     return "Survival" if any(k in n for k in _SURVIVAL_KEYWORDS) else "Efficacy"
-
-
-def _effect_direction(value_text, significant):
-    """'favorable' / 'unfavorable' / None. Only set when the metric is
-    flagged significant AND its text contains an explicit HR/OR/RR ratio;
-    read as lower-is-better, true for the survival/safety rows this is
-    used for. Never guesses direction from qualitative text."""
-    if not significant:
-        return None
-    m = _RATIO_RE.search(value_text or "")
-    if not m:
-        return None
-    try:
-        ratio = float(m.group(1))
-    except ValueError:
-        return None
-    return "favorable" if ratio < 1 else "unfavorable"
 
 
 def _build_evidence_view(pubmed_src):
@@ -516,15 +497,12 @@ def _build_evidence_view(pubmed_src):
     comparison_views = []
     for c in comparisons:
         metric = c["metrics"][0] if c["metrics"] else None
-        significant = bool(metric.data.get("significant")) if metric else False
         value = metric.data.get("value_text") if metric else ""
         comparison_views.append(
             {
                 "name": c["comparison"].data.get("comparison_name") or "Comparison",
                 "value": value or "N/A",
                 "evidence": metric.data.get("source_sentence") if metric else "",
-                "cited": bool(c["comparison"].data.get("cited")),
-                "direction": _effect_direction(value, significant),
             }
         )
 

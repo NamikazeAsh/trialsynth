@@ -205,9 +205,7 @@
 
     {# --- Study arms, side by side: each arm is independent (no forced
          cross-arm row alignment), grouped Efficacy / Survival / Safety.
-         Color identifies which card you're reading; it carries no
-         favorable/unfavorable meaning (that lives only in Comparisons
-         below). --- #}
+         Color identifies which card you're reading, nothing more. --- #}
     <div class="section-heading">Study Arms</div>
     <div class="arm-cards-row">
         {% for arm in findings_view.arms %}
@@ -289,11 +287,8 @@
                 {% if findings_view.comparisons %}
                     {% for c in findings_view.comparisons %}
                     <div class="comparison-row">
-                        <div class="comparison-name">{{ c.name }}{% if c.cited %}<span class="cited-tag">cited</span>{% endif %}</div>
-                        <div class="comparison-value{% if c.direction %} {{ c.direction }}{% endif %}">
-                            {{ c.value }}{{ evidence(c.evidence) }}
-                            {% if c.direction %}<span class="direction-tag">{{ c.direction }}</span>{% endif %}
-                        </div>
+                        <div class="comparison-name">{{ c.name }}</div>
+                        <div class="comparison-value">{{ c.value }}{{ evidence(c.evidence) }}</div>
                     </div>
                     {% endfor %}
                 {% else %}

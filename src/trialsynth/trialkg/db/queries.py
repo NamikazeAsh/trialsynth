@@ -20,17 +20,12 @@ from pydantic import Field
 
 from trialsynth.trialkg.db.client import Neo4jClient, Node, autoclient
 
-# has_publication edge r to a results paper (PubMed names the trial, or the
-# registry lists it as a result); other references are background.
-RESULTS_LINK = "(r.source = 'pubmed' OR r.ref_type IN ['RESULT', 'DERIVED'])"
-# Results papers that count towards a trial's flags and filters.
-TRIAL_RESULTS = "(r.source = 'pubmed' OR r.ref_type = 'DERIVED')"
-# A paper result with something extracted (a study summary, arms, outcomes,
-# criteria, ...), not just an empty node.
-HAS_RESULT = (
-    "-[:has_trial_result]->(x WHERE trim(coalesce(x.study_info, '')) <> '' "
-    "OR EXISTS { (x)-->() })"
-)
+# has_publication edge r to a results paper, as INDRA CoGEx counts one: PubMed
+# names the trial, or the registry lists it as a result. Other references are
+# background.
+RESULTS_LINK = "(r.source = 'pubmed' OR r.ref_type = 'RESULT')"
+# A paper that was extracted (has a TrialResult node).
+HAS_RESULT = "-[:has_trial_result]->()"
 
 __all__ = ["QUERIES", "query", "to_json"]
 
@@ -244,7 +239,7 @@ def get_publications_for_trial(
 ) -> list[dict]:
     """Return a trial's linked papers, one row each: the sources that linked
     it, their ref_types, whether it is a results paper (RESULTS_LINK) and
-    whether results were extracted from the abstract (HAS_RESULT), with the
+    whether it was extracted (HAS_RESULT), with the
     extracted study summary. Papers with extracted results come first, results
     papers first among them."""
     return _rows(
@@ -503,17 +498,6 @@ CountryFilter = Annotated[
     str | None,
     Field(description="Country with at least one site, e.g. France"),
 ]
-PaperFilter = Annotated[
-    bool | None,
-    Field(
-        description="Only trials with a results paper (one whose PubMed "
-        "record names the trial, or the registry derived from it) whose "
-        "results were extracted"
-    ),
-]
-SignificantFilter = Annotated[
-    bool | None, Field(description="Only trials with a comparison at p < 0.05")
-]
 Sort = Annotated[
     str,
     Field(
@@ -550,7 +534,7 @@ def _match_trials(params: dict) -> tuple[str, str, dict]:
             "    UNION\n"
             "    MATCH (t:ClinicalTrial)-[r:has_publication]->()"
             "-[:has_embedding]->(node)\n"
-            f"    WHERE {TRIAL_RESULTS} RETURN t\n"
+            f"    WHERE {RESULTS_LINK} RETURN t\n"
             "}\n"
             "WITH t, max(score) AS score"
         )
@@ -573,7 +557,7 @@ def _match_trials(params: dict) -> tuple[str, str, dict]:
             "(t:ClinicalTrial)-[pubs:has_publication*0..1]->()"
             "-[:has_trial_result]->()"
             "-[:has_genetic_criterion]->(:BioEntity {id: $gene})\n"
-            f"WHERE all(r IN pubs WHERE {TRIAL_RESULTS})",
+            f"WHERE all(r IN pubs WHERE {RESULTS_LINK})",
         ),
         (
             "country",
@@ -593,10 +577,6 @@ def _match_trials(params: dict) -> tuple[str, str, dict]:
         where.append("t.start_year >= $start_year_min")
     if params.get("start_year_max") is not None:
         where.append("t.start_year <= $start_year_max")
-    # Flags set at load time (trialkg.db.load.FLAGS); unset means false.
-    for key in ("has_paper_result", "significant"):
-        if params.get(key) is not None:
-            where.append(f"t.{key} {'= true' if params[key] else 'IS NULL'}")
     lines.append("WITH t, score" if text else "WITH t, 0 AS score")
     facet_where = [
         f"t.{key} = ${key}" for key in _FACETS if params.get(key) is not None
@@ -624,8 +604,6 @@ def browse_trials(
     drug: DrugFilter = None,
     gene: GeneFilter = None,
     country: CountryFilter = None,
-    has_paper_result: PaperFilter = None,
-    significant: SignificantFilter = None,
     sort: Sort = "newest",
     skip: Skip = 0,
     limit: PageLimit = 20,
@@ -666,8 +644,7 @@ def browse_trials(
                }}[..3] AS conditions,
                COLLECT {{
                    MATCH (t)-[:has_intervention]->(e) RETURN e {{.id, .name}}
-               }}[..3] AS drugs,
-               t.has_paper_result IS NOT NULL AS has_paper_result""",
+               }}[..3] AS drugs""",
         **params,
     )
 
@@ -708,15 +685,12 @@ def trial_stats(
     drug: DrugFilter = None,
     gene: GeneFilter = None,
     country: CountryFilter = None,
-    has_paper_result: PaperFilter = None,
-    significant: SignificantFilter = None,
     *,
     client: Neo4jClient,
 ) -> dict[str, Any]:
     """Summarize all trials matching the browse_trials filters: trials by
     start year, the countries, conditions and drugs with the most trials, and
-    how many are randomized, have a results paper, or have a comparison at
-    p < 0.05."""
+    how many are randomized."""
     filters = tuple(
         sorted((k, v) for k, v in locals().items() if k != "client")
     )
@@ -732,9 +706,7 @@ def _trial_stats(filters: tuple, client: Neo4jClient) -> dict[str, Any]:
         match
         + """
         RETURN t.start_year AS year, count(*) AS n,
-               count(CASE WHEN t.randomized THEN 1 END) AS randomized,
-               count(t.has_paper_result) AS has_paper_result,
-               count(t.significant) AS significant""",
+               count(CASE WHEN t.randomized THEN 1 END) AS randomized""",
         **params,
     )
     countries = _rows(
@@ -765,8 +737,6 @@ def _trial_stats(filters: tuple, client: Neo4jClient) -> dict[str, Any]:
     return {
         "total": total("n"),
         "randomized": total("randomized"),
-        "has_paper_result": total("has_paper_result"),
-        "significant": total("significant"),
         "start_years": sorted(
             [r["year"], r["n"]] for r in years if r["year"] is not None
         ),
@@ -883,29 +853,6 @@ def get_adverse_events_for_drug(
         WITH ae, count(DISTINCT p) AS papers
         RETURN ae.id AS id, ae.name AS name, papers
         ORDER BY papers DESC, id LIMIT $limit""",
-        drug=drug,
-        limit=limit,
-    )
-
-
-@query
-def get_significant_comparisons_for_drug(
-    drug: Drug, limit: Limit = 50, *, client: Neo4jClient
-) -> list[dict]:
-    """Return comparisons with p < 0.05 in papers of trials that test the
-    drug."""
-    return _rows(
-        client,
-        f"""\
-        MATCH (:BioEntity {{id: $drug}})<-[:has_intervention]-(:ClinicalTrial)
-              -[r:has_publication]->(:Publication)
-              -[:has_trial_result]->(:TrialResult)
-              -[:has_statistical_comparison]->(s:TrialStatisticalComparison)
-              -[:has_metric]->(m:TrialMetric)
-        WHERE m.significant AND {TRIAL_RESULTS}
-        RETURN s.id AS comparison, s.comparison_name AS name,
-               min(m.p_value) AS p_value
-        ORDER BY p_value, comparison LIMIT $limit""",
         drug=drug,
         limit=limit,
     )
