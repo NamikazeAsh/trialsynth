@@ -3,10 +3,10 @@ revision = 3
 requires-python = ">=3.11"
 resolution-markers = [
     "python_full_version >= '3.12' and sys_platform == 'linux'",
-    "python_full_version >= '3.11.5' and python_full_version < '3.12' and sys_platform == 'linux'",
-    "python_full_version < '3.11.5' and sys_platform == 'linux'",
     "python_full_version >= '3.12' and sys_platform != 'linux'",
+    "python_full_version >= '3.11.5' and python_full_version < '3.12' and sys_platform == 'linux'",
     "python_full_version >= '3.11.5' and python_full_version < '3.12' and sys_platform != 'linux'",
+    "python_full_version < '3.11.5' and sys_platform == 'linux'",
     "python_full_version < '3.11.5' and sys_platform != 'linux'",
 ]
 
@@ -451,6 +451,23 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/45/b3/37ccb1a3923193e35f226befd2f87c5284340b951ea2af731395f5d85398/flask_openapi3-4.3.2.tar.gz", hash = "sha256:a53a74bd71f07f5fa491c9cc928c7fc2c005a62f21e06b6aa27cfc11aa9ae1bc", size = 51480, upload-time = "2026-05-09T03:18:56.861Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/86/6a/54cd42aaa14dff3e9f3206f0506e260d3294fc1c1c3b4be282344441f7bf/flask_openapi3-4.3.2-py3-none-any.whl", hash = "sha256:edf118061f4866b973df0810e75915d2f79403b1be9d333851ab5ebb44e85483", size = 46441, upload-time = "2026-05-09T03:18:58.065Z" },
+]
+
+[package.optional-dependencies]
+swagger = [
+    { name = "flask-openapi3-swagger" },
+]
+
+[[package]]
+name = "flask-openapi3-swagger"
+version = "5.31.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "flask-openapi3" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/84/28/1cdf5e0f24d731a7f006b4d16bf1c9f4145222dbf8d504552804a2a21bcb/flask_openapi3_swagger-5.31.0.tar.gz", hash = "sha256:00211a418dd5cda57721deb215d64b09f70023c87208232076bc249a13aec0e6", size = 525955, upload-time = "2025-12-12T02:10:37.493Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/cd/39/67a8c5e5a155400c676bee467fd253bb54af9e548fb1cfaa83ebd731f65a/flask_openapi3_swagger-5.31.0-py3-none-any.whl", hash = "sha256:748c57decbb56ae03301ef5731bbe1faddf8d37c7e8dc11d254b0c2c9026acdd", size = 529462, upload-time = "2025-12-12T02:10:36.007Z" },
 ]
 
 [[package]]
@@ -2295,8 +2312,8 @@ version = "4.1.4"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.12' and sys_platform == 'linux'",
-    "python_full_version >= '3.11.5' and python_full_version < '3.12' and sys_platform == 'linux'",
     "python_full_version >= '3.12' and sys_platform != 'linux'",
+    "python_full_version >= '3.11.5' and python_full_version < '3.12' and sys_platform == 'linux'",
     "python_full_version >= '3.11.5' and python_full_version < '3.12' and sys_platform != 'linux'",
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/0c/68/ea74670eae744f7da505778c4e555dbd7b59bf4458342f56fded9fac09f0/soupsieve-4.1.4.tar.gz", hash = "sha256:9f12cb9fabef3bbde8eea07539412512960fe2320d67834b3c5be71d9aea522f", size = 189763, upload-time = "2026-12-01T16:02:51.365Z" }
@@ -2675,7 +2692,7 @@ test = [
     { name = "pytest" },
 ]
 trialkg = [
-    { name = "flask-openapi3" },
+    { name = "flask-openapi3", extra = ["swagger"] },
     { name = "gunicorn" },
     { name = "neo4j" },
     { name = "sentence-transformers" },
@@ -2711,7 +2728,7 @@ scispacy = [
 ]
 test = [{ name = "pytest", specifier = "~=8.1" }]
 trialkg = [
-    { name = "flask-openapi3", specifier = "~=4.3" },
+    { name = "flask-openapi3", extras = ["swagger"], specifier = "~=4.3" },
     { name = "gunicorn", specifier = "~=27.0" },
     { name = "neo4j", specifier = "~=5.28" },
     { name = "sentence-transformers", specifier = "~=6.3" },

@@ -49,7 +49,7 @@ release = [
 ]
 # The trialkg web app and REST API (src/trialsynth/trialkg).
 trialkg = [
-  "flask-openapi3 (~=4.3)",
+  "flask-openapi3[swagger] (~=4.3)",
   "gunicorn (~=27.0)",
   "neo4j (~=5.28)",
   "sentence-transformers (~=6.3)",
