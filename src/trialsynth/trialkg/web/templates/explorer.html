@@ -62,6 +62,10 @@
   .badge.soft-cond { background: #fff3cd; color: #664d03; }
   .badge.soft-drug { background: #d9f2f7; color: #055160; }
   .badge.soft-gene { background: #f8d7da; color: #842029; }
+  .results-intro { background: #f8f9fc; border: 1px solid #e7eaf0; border-radius: .5rem; padding: .6rem .9rem; }
+  .results-intro p:last-child { margin-bottom: 0; }
+  .badge.soft-count { background: #e7f0ff; color: #0a3d91; font-weight: 600; }
+  .badge.soft-note { background: #f1f3f5; color: #5c636a; font-weight: 400; }
   .meta-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 0; color: #495057; }
   .meta-line > span:not(:last-child)::after { content: "·"; margin: 0 .5rem; color: #adb5bd; }
   .section-title { text-transform: uppercase; letter-spacing: .04em; font-size: .8rem; color: #495057;
@@ -717,8 +721,8 @@ async function renderTrial(id, token) {
   const ents = [...diseases.map(e => entButton(e, "condition")), ...drugs.map(e => entButton(e, "drug"))].join("");
   const n = (k, one, many = one + "s") => `${k.toLocaleString()} ${k === 1 ? one : many}`;
   const shown = Math.min(papers.length, MAX_COMBINED);
-  const parts = (k, regOk) => [regOk && "the registry record", k && (papers.length > MAX_COMBINED
-    ? `${k} of the ${papers.length.toLocaleString()} papers on this trial (the earliest by PubMed ID; the rest are under Papers)` : n(k, "paper") + " on this trial")].filter(Boolean);
+  const parts = (k, regOk) => [regOk && "the registry record", k && `<span class="badge soft-count">${papers.length > MAX_COMBINED
+    ? `${k} of the ${papers.length.toLocaleString()} papers on this trial (the earliest by PubMed ID; the rest are under Papers)` : n(k, "paper") + " on this trial"}</span>`].filter(Boolean);
   const links = list => capped(null, list.map(p =>
     `<a class="me-2" target="_blank" rel="noopener" href="${pubmedUrl(p.id)}">PMID ${esc(pmid(p.id))}</a>`), 20, "papers");
   // Why the linked papers are or are not merged, in one sentence.
@@ -745,25 +749,31 @@ async function renderTrial(id, token) {
 
   // The other linked papers by kind: [short form inside a bracket, whole form when it is the only kind].
   const otherKinds = () => [background.length && [`${background.length} background`, n(background.length, "background reference")],
-    emptyPapers.length && [`${emptyPapers.length} with nothing extracted`, `${n(emptyPapers.length, papers.length ? "other linked paper" : "linked paper")} with nothing extracted`],
+    emptyPapers.length && [`${emptyPapers.length} empty`, `${n(emptyPapers.length, papers.length ? "other paper" : "linked paper")}, empty`],
   ].filter(Boolean).map(([short, whole = short]) => [short, whole]);
   const otherPapers = () => { const kinds = otherKinds(); return kinds.length > 1
-    ? `${n(pubs.length - papers.length, papers.length ? "other linked paper" : "linked paper")} (${kinds.map(([short]) => short).join(", ")})`
+    ? `${n(pubs.length - papers.length, papers.length ? "other paper" : "linked paper")} (${kinds.map(([short]) => short).join(", ")})`
     : kinds[0][1]; };
   // What the results card is made of, for k papers actually combined (fewer when some could not be read).
   // lost: why some sources are missing, e.g. "1 paper on this trial could not be loaded".
-  const intro = (k, lost = "", regOk = !!reg, pooled = false, tabbed = false) => `
-    <p class="small text-muted mb-1">${parts(k, regOk).length ? `${parts(k, regOk).length > 1 ? "Combined from" : "From"} ${parts(k, regOk).join(" and ")}${lost ? `; ${lost}` : ""}. `
+  const intro = (k, lost = "", regOk = !!reg, pooled = false, tabbed = false) => {
+    const combined = parts(k, regOk).length;
+    const lede = combined ? `${parts(k, regOk).length > 1 ? "Combined from" : "From"} ${parts(k, regOk).join(" and ")}. `
       : lost ? `${lost.charAt(0).toUpperCase()}${lost.slice(1)}. ` : !pubs.length
-      ? "This trial has no registry results record and no linked papers. " : "No results were extracted for this trial. "}${
+      ? "This trial has no registry results record and no linked papers. " : "No results were extracted for this trial. ";
+    const lostPill = combined && lost ? `<span class="badge soft-note">${lost.charAt(0).toUpperCase()}${lost.slice(1)}</span> ` : "";
+    return `
+    <div class="results-intro mb-2">
+    <p class="small text-muted mb-1">${lede}${lostPill}${
       regOk && !papers.length && pubsOk ? `The registry record gives the design and eligibility; outcome values come only from results
       papers, and ${pubs.length ? "no results paper has extracted results" : "none are linked"}. ` : ""}${
-      otherKinds().length ? `${otherPapers()}
+      otherKinds().length ? `<span class="badge soft-count">${otherPapers()}</span>
       ${pubs.length - papers.length === 1 ? "is" : "are"} under ${tabbed ? '<button type="button" class="btn btn-link btn-sm p-0 align-baseline go-tab" data-tab="tab-papers">Papers</button>' : "Papers"}.` : ""}</p>
-    ${regOk || k ? `<p class="small text-muted mb-2">${k
-      ? `Values are as each abstract states them${pooled ? ", and a paper may pool several trials" : ""}; ` : ""}<span class="ev-demo"
-      aria-hidden="true">?</span><span class="visually-hidden">${k ? "the" : "The"} Show source sentence button</span> shows the sentence a value
-      was taken from${k ? ", and — means nothing was extracted for that arm" : ""}.</p>` : ""}`;
+    ${regOk || k ? `<p class="small text-muted mb-0">${k
+      ? `Values are as stated in the abstract${pooled ? "; some pool several trials" : ""}. ` : ""}<span class="ev-demo"
+      aria-hidden="true">?</span><span class="visually-hidden">${k ? "the" : "The"} Show source sentence button</span>${k
+      ? ` shows the source sentence. <span class="badge soft-note">— = no data for arm</span>` : " shows the sentence a value was taken from."}</p>` : ""}
+    </div>`; };
   $("detail").innerHTML = `
   <div class="bg-white border rounded p-3 mb-3">
     <h1 id="trial-title" class="h4 mb-2" tabindex="-1">${esc(t.title || nct(id))}</h1>
@@ -1139,8 +1149,8 @@ async function loadCombined(box, retry = false) {
       && !/\bsystematic\b|meta-analy|case series|\b(data|results) (from|of)\b|\b(two|three|four|five|six|several|multiple|\d+) (\S+ ){0,4}(trials|studies)\b/i.test(t); });
   const apart = merged.map((p, i) => elsewhere[i] || review[i]);
   const reviewIds = merged.filter((p, i) => review[i] && !elsewhere[i]).map(p => `PMID ${pmid(p.id)}`);
-  const elsewhereLost = [...merged.flatMap((p, i) => elsewhere[i] ? [`PMID ${pmid(p.id)}'s summary names ${andList(elsewhere[i])} rather than this trial, so it is not combined`] : []),
-    ...reviewIds.length ? [`${andList(reviewIds)} ${reviewIds.length === 1 ? "is a review article, so it is" : "are review articles, so they are"} not combined`] : []];
+  const elsewhereLost = [...merged.flatMap((p, i) => elsewhere[i] ? [`PMID ${pmid(p.id)} names ${andList(elsewhere[i])}, not combined`] : []),
+    ...reviewIds.length ? [`${andList(reviewIds)} ${reviewIds.length === 1 ? "is a review, not combined" : "are reviews, not combined"}`] : []];
   // The Papers tab has its own section for papers on another trial, so its note leaves them out.
   const lostOf = mine => [...mine, nFailed && `${pcount(nFailed, "paper", "papers")} on this trial could not be loaded`,
     unread.length && `nothing could be read from ${pcount(unread.length, "paper", "papers")} on this trial`].filter(Boolean).join("; ");
@@ -1184,7 +1194,7 @@ async function loadCombined(box, retry = false) {
     return g.length > 110 ? `${g.slice(0, 109).replace(/\s+\S*$/, "")}…` : g;
   };
   const perPaper = (list, title, body, size, names = measured) => list.map((s, i) => list.length > 3
-    ? `<details class="res-block sub-block mt-2"${i ? "" : " open"}><summary class="small"><span class="fw-semibold src-label">${label(s)}</span> <span class="text-muted">(<span class="fold-n" data-label="${esc(size(s))}">${size(s)}</span>)${(g => g ? ` — ${esc(g)}` : "")(gist(s, names))}</span></summary>
+    ? `<details class="res-block sub-block mt-2"${i ? "" : " open"}><summary class="small"><span class="fw-semibold src-label">${label(s)}</span> <span class="text-muted">(<span class="fold-n" data-label="${esc(size(s))}">${size(s)}</span>)${(g => g ? ` · ${esc(g)}` : "")(gist(s, names))}</span></summary>
       <p class="small mb-1">${s.info ? `<span class="text-muted">${esc(firstSentence(studyInfo(s.info)))}</span> ` : ""}<a href="${s.href}" target="_blank" rel="noopener">PMID ${esc(s.pmid)} on PubMed <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a></p>
       ${body(s)}</details>`
     : sub(`${title(s)}${srcs.length > 1 ? ` · ${tag(s)}` : ""}`, body(s))).join("");
